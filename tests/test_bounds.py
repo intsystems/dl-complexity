@@ -86,6 +86,7 @@ def test_missing_independence_is_not_claimed_verified():
     method = AroraCompressionBound()
     provided = inputs(helper_is_data_independent=False)
     assert not method.check(inputs=provided).ready
+    assert not method.check(inputs=inputs(alphabet_is_data_independent=False)).ready
     with pytest.raises(InputError):
         method.estimate(inputs=provided)
     with pytest.raises(InputError):
@@ -94,6 +95,20 @@ def test_missing_independence_is_not_claimed_verified():
         AroraCompressionBound(delta=1.0)
     result = AroraCompressionBound(delta=1e-320).estimate(inputs=inputs())
     assert torch.isfinite(result.primary.value)  # use -log(delta), not log(1/delta)
+
+
+@pytest.mark.parametrize(
+    "changes, message",
+    [
+        ({"margin": 0}, "margin must be positive"),
+        ({"empirical_margin_loss": 1.1}, "empirical margin loss"),
+        ({"max_logit_error": -0.01}, "max_logit_error must be nonnegative"),
+        ({"alphabet_is_data_independent": 1}, "explicit booleans"),
+    ],
+)
+def test_arora_rejects_invalid_certificate_values(changes, message):
+    with pytest.raises(InputError, match=message):
+        AroraCompressionBound().check(inputs=inputs(**changes))
 
 
 def test_full_sample_model_certificate_and_known_linear_value():
@@ -127,6 +142,85 @@ def test_full_sample_model_certificate_and_known_linear_value():
     )
     result = AroraCompressionBound().estimate(inputs=certificate)
     assert result.primary.value.item() == pytest.approx(0.16113591857326862)
+
+
+def test_arora_preparation_accepts_pointwise_cnn_and_rejects_batch_statistics():
+    def classifier(track_running_stats):
+        model = nn.Sequential(
+            nn.Conv2d(1, 2, 1, bias=False, dtype=torch.float64),
+            nn.BatchNorm2d(
+                2, eps=0, affine=False, track_running_stats=track_running_stats
+            ),
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+        ).double()
+        with torch.no_grad():
+            model[0].weight.copy_(torch.tensor([1.0, -1.0]).reshape(2, 1, 1, 1))
+        return model
+
+    model = classifier(track_running_stats=True)
+    x = torch.tensor([1.0, -1.0], dtype=torch.float64).reshape(2, 1, 1, 1)
+    data = DataSource.from_tensors(x, torch.tensor([0, 1]))
+    settings = dict(
+        parameter_count=2,
+        values_per_parameter=3,
+        margin=1.0,
+        helper_is_data_independent=True,
+        alphabet_is_data_independent=True,
+    )
+    certificate = prepare_arora_compression(model, model, data, **settings)
+    assert certificate.max_logit_error.item() == 0
+    assert certificate.empirical_margin_loss.item() == 0
+
+    with pytest.raises(InputError, match="fixed running statistics"):
+        prepare_arora_compression(model, classifier(False), data, **settings)
+
+
+def test_arora_preparation_rejects_misaligned_batches_even_when_totals_match():
+    batch = torch.eye(2)
+    targets = torch.tensor([0, 1])
+    data = DataSource([(batch, targets[:1]), (batch[:1], targets)], n_observations=3)
+    with pytest.raises(InputError, match="matching inputs and class indices"):
+        prepare_arora_compression(
+            nn.Identity(),
+            nn.Identity(),
+            data,
+            parameter_count=0,
+            values_per_parameter=1,
+            margin=0.5,
+            helper_is_data_independent=True,
+            alphabet_is_data_independent=True,
+        )
+
+
+@pytest.mark.parametrize(
+    "model, data, message",
+    [
+        (nn.Identity(), DataSource([]), "empty training sample"),
+        (
+            nn.Identity(),
+            DataSource([(torch.eye(2), torch.tensor([0, 1]))], n_observations=3),
+            "declared observation count",
+        ),
+        (
+            nn.Flatten(start_dim=0),
+            DataSource.from_tensors(torch.eye(2), torch.tensor([0, 1])),
+            "must return logits",
+        ),
+    ],
+)
+def test_arora_preparation_rejects_incomplete_certificates(model, data, message):
+    with pytest.raises(InputError, match=message):
+        prepare_arora_compression(
+            model,
+            model,
+            data,
+            parameter_count=0,
+            values_per_parameter=1,
+            margin=0.5,
+            helper_is_data_independent=True,
+            alphabet_is_data_independent=True,
+        )
 
 
 def test_real_matrix_project_to_arora_certificate_end_to_end():

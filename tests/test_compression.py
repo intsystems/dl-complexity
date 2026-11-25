@@ -55,6 +55,39 @@ def test_low_rank_diagonal_known_error():
     )
 
 
+def test_low_rank_changes_cnn_classifier_and_preserves_kernels_and_biases():
+    model = nn.Sequential(
+        nn.Conv2d(1, 2, 1, dtype=torch.float64),
+        nn.Flatten(),
+        linear_with_weights([[3, 0], [0, 2]]),
+    )
+    result = LowRankApproximation(1).apply(model)
+    torch.testing.assert_close(result[0].weight, model[0].weight)
+    torch.testing.assert_close(result[0].bias, model[0].bias)
+    torch.testing.assert_close(
+        result[2].weight, torch.tensor([[3, 0], [0, 0]], dtype=torch.float64)
+    )
+    assert model[2].weight[1, 1].item() == 2
+
+
+@pytest.mark.parametrize(
+    "transform", [MagnitudePruning(), LowRankApproximation(1), UniformQuantization()]
+)
+def test_weight_transforms_reject_nonfinite_parameters(transform):
+    model = linear_with_weights([[1, float("nan")]])
+    with pytest.raises(ValueError, match="finite"):
+        transform.apply(model)
+
+
+@pytest.mark.parametrize(
+    "transform, value",
+    [(MagnitudePruning, 1.1), (LowRankApproximation, -1), (UniformQuantization, 17)],
+)
+def test_weight_transforms_reject_invalid_configuration(transform, value):
+    with pytest.raises(ValueError):
+        transform(value)
+
+
 def test_quantization_rounding_and_constant_range():
     values = torch.tensor([0.0, 0.5, 1.0], dtype=torch.float64)
     quantized = uniform_quantize(values, bits=1)

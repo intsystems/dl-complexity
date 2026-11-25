@@ -304,7 +304,7 @@ def prepare_arora_compression(
 ) -> AroraCompressionInputs:
     r"""Explicitly evaluate a certificate on all batches using isolated copies.
 
-    Scope: tensor inputs, class-index targets, deterministic eval logits for
+    Scope: tensor inputs, class-index targets, deterministic pointwise eval logits for
     ordinary small MLP/CNN models. This is preparation, never implicit training
     or telemetry. Caller keeps a re-iterable source if other methods need it.
     q/r describe a fixed discrete predictor family; codec bytes do not infer it.
@@ -334,6 +334,18 @@ def prepare_arora_compression(
         or RNG on devices absent from those parameters are not universally isolated.
     """
     first, second = deepcopy(original).eval(), deepcopy(compressed).eval()
+    batch_norm_types = (
+        nn.BatchNorm1d,
+        nn.BatchNorm2d,
+        nn.BatchNorm3d,
+        nn.SyncBatchNorm,
+    )
+    for model in (first, second):
+        for module in model.modules():
+            if isinstance(module, batch_norm_types) and (
+                module.running_mean is None or module.running_var is None
+            ):
+                raise InputError("Arora requires fixed running statistics in BatchNorm")
     original_rows, compressed_rows, target_rows = [], [], []
     cuda_devices = sorted(
         {
@@ -352,8 +364,20 @@ def prepare_arora_compression(
                 raise InputError(
                     "Arora preparation currently supports tensor inputs/targets"
                 )
-            original_rows.append(first(x))
-            compressed_rows.append(second(x))
+            if x.ndim == 0 or y.ndim != 1 or x.shape[0] != y.shape[0]:
+                raise InputError(
+                    "each batch needs matching inputs and class indices [N]"
+                )
+            original_logits, compressed_logits = first(x), second(x)
+            if any(
+                not isinstance(logits, Tensor)
+                or logits.ndim != 2
+                or logits.shape[0] != len(y)
+                for logits in (original_logits, compressed_logits)
+            ):
+                raise InputError("each model must return logits [N, C] for every batch")
+            original_rows.append(original_logits)
+            compressed_rows.append(compressed_logits)
             target_rows.append(y)
     if not target_rows:
         raise InputError("empty training sample")

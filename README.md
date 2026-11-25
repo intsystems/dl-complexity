@@ -148,6 +148,7 @@ Theorem 2.1.
 - `tests/` — численные эталоны и проверки общего публичного контракта;
   [`tests/README.md`](tests/README.md) — структура тестов и краткие расчёты;
 - `examples/quickstart.py` — небольшой пример модели, данных и совместной оценки;
+- [`examples/compression_demo.py`](examples/compression_demo.py) — короткий запуск pruning, low-rank, квантования и границы Arora через общий API;
 - `examples/prequential_demo.py` — MLP, blockwise/online/replay, калибровка и JSON-журналы;
 - `docs/` — Sphinx-сайт, руководства и API из исходных docstrings;
 - `.github/workflows/docs.yml` — сборка документации и проверки prequential-ветки;
