@@ -36,7 +36,8 @@ class Quantity:
     r"""Keep a tensor together with units and normalization.
 
     Args:
-        value (torch.Tensor): Floating scalar or diagnostic tensor.
+        value (torch.Tensor): Floating scalar or diagnostic tensor. Count quantities
+            also accept int64 tensors.
         unit (str): For example nats, bits, native_ic or probability.
         normalization (str): Total by default; per_observation is explicit.
 
@@ -49,15 +50,21 @@ class Quantity:
     normalization: str = "total"
 
     def __post_init__(self):
-        r"""Preserve floating tensors and require a nonempty unit label.
+        r"""Preserve floating tensors and exact int64 counts.
 
         Raises:
-            InputError: Non-floating tensor or missing units.
+            InputError: Unsupported tensor dtype or missing units.
 
         Notes:
             No finite-value or scalar-shape restriction is imposed by this container.
         """
-        object.__setattr__(self, "value", as_tensor(self.value))
+        exact_count = (
+            self.unit == "count"
+            and isinstance(self.value, torch.Tensor)
+            and self.value.dtype == torch.int64
+        )
+        if not exact_count:
+            object.__setattr__(self, "value", as_tensor(self.value))
         if not self.unit:
             raise InputError("A quantity needs explicit units")
 

@@ -73,7 +73,7 @@ class WeightStatistics(DiagnosticEstimator):
             Concatenation, finite checks, zero counting and vector norms take O(P)
             work/storage. Spectral norms add dense singular-value work per matrix.
             Tensor identity is deduplicated; distinct objects sharing storage are not.
-            Count is represented in the weight dtype, so low precision can round large P.
+            Count is stored as an integer on the same device as the weights.
         """
         seen, weights = set(), []
         values = {}
@@ -101,7 +101,9 @@ class WeightStatistics(DiagnosticEstimator):
             )
         vector = torch.cat(weights)
         values.update(
-            parameter_count=Quantity(vector.new_tensor(vector.numel()), "count"),
+            parameter_count=Quantity(
+                vector.new_tensor(vector.numel(), dtype=torch.int64), "count"
+            ),
             l1=Quantity(vector.abs().sum(), "weight_norm"),
             l2=Quantity(torch.linalg.vector_norm(vector), "weight_norm"),
             sparsity=Quantity((vector == 0).to(vector.dtype).mean(), "dimensionless"),

@@ -1,8 +1,7 @@
 """Closed-form norms and derivatives through the public PyTorch integrations.
 
-Weight norms are diagnostics, not reparameterization-invariant statistical
-complexity. The expected failure makes an existing low-precision count limitation
-visible instead of treating an inaccurately rounded integer as an exact oracle.
+Weight norms are diagnostics, distinct from reparameterization-invariant
+statistical complexity.
 """
 
 import math
@@ -141,23 +140,22 @@ def test_gaussian_score_gradient_and_hessian(record_analytic):
             )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known limitation: parameter_count uses weight dtype; float16 rounds 2049",
-)
 def test_parameter_count_should_not_round_integer_dimension(record_analytic):
-    """Expose, rather than hide, the currently documented float16 count issue."""
+    """Preserve the exact count for a low-precision weight tensor."""
     weights = torch.ones(2049, dtype=torch.float16)
     result = WeightStatistics().estimate(inputs=WeightInputs({"weight": weights}))
+    count = result.quantities["parameter_count"].value
+    assert count.dtype == torch.int64
+    assert count.device == weights.device
     record_analytic(
-        case_id="known_limitation.float16_parameter_count_2049",
+        case_id="exact.float16_parameter_count_2049",
         method="WeightStatistics",
         model="A tensor with exactly 2049 scalar weights",
         expected=2049,
-        actual=result.quantities["parameter_count"].value,
+        actual=count,
         unit="count",
         oracle="Integer tensor.numel() is exactly 2049; counts should be exact",
         atol=0.0,
         rtol=0.0,
-        details={"known_limitation": True, "dtype": "torch.float16"},
+        details={"dtype": "torch.float16"},
     )

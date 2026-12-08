@@ -92,8 +92,10 @@ def test_shared_parameter_structure_and_weight_oracle():
     assert [p.alias_of for p in ctx.structure.parameters] == [None, "weight"]
     result = WeightStatistics(spectral=True).estimate(ctx)
     assert result.primary is None
+    torch.testing.assert_close(
+        result.quantities["parameter_count"].value, torch.tensor(4, dtype=torch.int64)
+    )
     for name, expected in {
-        "parameter_count": 4,
         "l1": 7,
         "l2": 5,
         "sparsity": 0.5,
