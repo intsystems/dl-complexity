@@ -1,7 +1,6 @@
 # DL Complexity
 
-**Theoretically informed deep learning model complexity estimation** — библиотека и
-экспериментальный стенд для сопоставимой оценки сложности моделей глубокого обучения.
+A PyTorch library and experimental toolkit for comparing measures of deep learning model complexity.
 
 [Документация проекта](docs/index.md) содержит установку, архитектуру, методы,
 демонстрации, протокол экспериментов и автоматически собираемый API.
@@ -110,7 +109,7 @@ KFAC/Laplace-бэкенд, но публичный API проекта не до�
 
 ## Литература
 
-Индекс первоисточников и локальные PDF находятся в [`literature/`](literature/README.md).
+Ссылки на первоисточники собраны в [`literature/`](literature/README.md).
 
 ## Проверка на аналитических эталонах
 

@@ -53,7 +53,7 @@ api/index
 - [Исходный код и README](https://github.com/intsystems/dl-complexity).
 - [Подробный разбор существующих вычислений](https://github.com/intsystems/dl-complexity/blob/master/docs/CODE_WALKTHROUGH.md).
 - [Аналитические эталоны и тесты](https://github.com/intsystems/dl-complexity/blob/master/tests/README.md).
-- [Пять первоисточников и локальные PDF](https://github.com/intsystems/dl-complexity/blob/master/literature/README.md).
+- [Пять первоисточников](https://github.com/intsystems/dl-complexity/blob/master/literature/README.md).
 - [Презентация архитектуры и BIC PoC](https://github.com/intsystems/dl-complexity/blob/master/presentation/README.md).
 
 Организация сайта следует примеру
