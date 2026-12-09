@@ -41,7 +41,28 @@ print(f"{result.primary.value.item():.4f} {result.primary.unit}")  # 18.7378 nat
 
 The [online handbook](https://intsystems.github.io/dl-complexity/) covers installation, method selection, demonstrations, and the generated API reference. The [library guide](https://github.com/intsystems/dl-complexity/blob/master/docs/library_guide.md) explains the workflow and shows how to call the main functions.
 
-The [demo notebook](https://github.com/intsystems/dl-complexity/blob/master/examples/demo.ipynb) walks through the shared API and the main families of methods. It includes training an MLP with the prequential protocols and contains the resulting tables and figures. Install the demo dependencies with `python -m pip install -e ".[demo]"`, then run `python -m jupyterlab examples/demo.ipynb`.
+### Demos
+
+The [examples directory](examples/README.md) brings together five notebooks with saved outputs, six Python examples, and the experiments behind the paper and blog post. The notebooks are in Russian and run on CPU.
+
+| Start here if you want to… | Notebook | Data |
+| --- | --- | --- |
+| Check the API against analytical results | [Overview and numerical checks](examples/demo.ipynb) | Synthetic |
+| Compare AIC, BIC, HQIC and two-part MDL with held-out loss | [01 · Model selection](examples/01_model_selection.ipynb) | Fashion-MNIST |
+| Fit a CNN within a file size and accuracy budget | [02 · Model compression](examples/02_model_compression.ipynb) | Fashion-MNIST |
+| Compare online, replay and blockwise learning costs | [03 · Learning efficiency](examples/03_learning_efficiency.ipynb) | MNIST |
+| Study the effect of the prior and diagnose WAIC/WBIC sampling | [04 · Bayesian complexity](examples/04_bayesian_complexity.ipynb) | Digits |
+
+From the repository root:
+
+```bash
+python -m pip install -e ".[demo]"
+python -m jupyterlab examples/
+```
+
+Open any notebook. The overview and 04 need no data downloads. Notebooks 01–03 download datasets on first use. Notebooks 01–04 default to `quick`; choose `full` for five training runs. See the [demo guide](docs/demo.md) for details.
+
+### Guides
 
 The [prequential coding guide](https://github.com/intsystems/dl-complexity/blob/master/docs/prequential.md) covers blockwise, online, and replay coding, along with calibration. The [user documentation](https://github.com/intsystems/dl-complexity/blob/master/docs/README.md) provides a quick start and guidance on choosing an estimator. The [code walkthrough](https://github.com/intsystems/dl-complexity/blob/master/docs/CODE_WALKTHROUGH.md) covers calls, formulas, and limitations. See the [API reference](https://github.com/intsystems/dl-complexity/blob/master/docs/API_REFERENCE.md) for public signatures and the [source map](https://github.com/intsystems/dl-complexity/blob/master/src/dl_complexity/README.md) for module boundaries and core interfaces.
 
@@ -56,13 +77,6 @@ python -m sphinx -b html -W --keep-going docs docs/_build/html
 ```
 
 Open `docs/_build/html/index.html` for the generated site, including navigation, search, and the API reference. The [installation guide](https://github.com/intsystems/dl-complexity/blob/master/docs/installation.md) covers PowerShell, Linux, macOS, and the checks run in CI.
-
-Two small CPU examples use the existing PyTorch estimators:
-
-- [Bayesian MLP](https://github.com/intsystems/dl-complexity/blob/master/examples/bayesian_mlp.py): train a MAP classifier, estimate KFAC-Laplace evidence and fit a mean-field posterior for model and data bits.
-- [Replay streams](https://github.com/intsystems/dl-complexity/blob/master/examples/replay_streams.py): compare random and sequential replay with identical EMA updates.
-
-Run `python examples/bayesian_mlp.py` and `python examples/replay_streams.py` after installation.
 
 ## Research goals
 
@@ -145,9 +159,7 @@ The [test guide](https://github.com/intsystems/dl-complexity/blob/master/tests/R
 
 - `src/dl_complexity/` contains the core API, criteria, Bayesian estimators, coding, compression, bounds, diagnostics, and PyTorch integrations.
 - [`tests/`](https://github.com/intsystems/dl-complexity/blob/master/tests/README.md) contains numerical references, derivations, and checks of the public API.
-- `examples/quickstart.py` shows how to evaluate one model with several estimators.
-- [`examples/compression_demo.py`](https://github.com/intsystems/dl-complexity/blob/master/examples/compression_demo.py) demonstrates pruning, low-rank approximation, quantization, and the Arora bound through the shared API.
-- `examples/prequential_demo.py` demonstrates MLP training with blockwise, online, and replay coding, calibration, and JSON logs.
+- [`examples/`](examples/README.md) contains the notebooks, standalone scripts and reproduction instructions.
 - [Paper experiments](https://github.com/intsystems/dl-complexity/blob/master/examples/paper_experiments/README.md) and [blog experiments](https://github.com/intsystems/dl-complexity/blob/master/examples/blog_experiments/README.md) provide scripts, results, and figures for [the technical report](https://github.com/intsystems/dl-complexity/blob/master/Paper_DL.pdf) and [the blog post](https://github.com/intsystems/dl-complexity/blob/master/Blog_DL.pdf).
 - `docs/` contains the Sphinx site, guides, and API documentation generated from docstrings.
 - `.github/workflows/docs.yml` builds the documentation and runs prequential coding checks.

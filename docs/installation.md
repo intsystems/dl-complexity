@@ -12,7 +12,7 @@ python -m pip install dl-complexity
 
 ## Установка из репозитория
 
-Склонируйте репозиторий, чтобы запустить ноутбук, тесты или собрать документацию:
+Склонируйте репозиторий, чтобы запустить ноутбуки, тесты или собрать документацию:
 
 ```bash
 git clone https://github.com/intsystems/dl-complexity.git
@@ -47,13 +47,16 @@ python -m pip install -e ".[test,docs]"
 
 Для локальной установки из исходников без инструментов разработки достаточно `python -m pip install .`.
 
-Для [демонстрационного ноутбука](demo.md) предусмотрены отдельные зависимости;
-они не нужны обычному пользователю библиотеки:
+Для [всех пяти ноутбуков](demo.md) установите дополнительные зависимости,
+включая JupyterLab, torchvision, pandas и scikit-learn:
 
 ```bash
 python -m pip install -e ".[demo]"
-python -m jupyterlab examples/demo.ipynb
+python -m jupyterlab examples/
 ```
+
+Для первого запуска 01–03 понадобится скачать Fashion-MNIST или MNIST.
+Обзорный ноутбук и 04 на Digits после установки работают без сети.
 
 ## Проверка
 
@@ -87,7 +90,7 @@ python -m sphinx -b doctest -W docs docs/_build/doctest
 `-W` делает предупреждения сборки ошибками. Промежуточные файлы игнорируются Git.
 
 Workflow `.github/workflows/docs.yml` проверяет сборку, исполняемые примеры
-документации, полный запуск демонстрационного ноутбука и тесты prequential-ветки,
+документации, запуск обзорного `examples/demo.ipynb` и тесты prequential-ветки,
 затем сохраняет HTML как артефакт CI.
 
 ## Публикация сайта через GitHub Pages

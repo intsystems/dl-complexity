@@ -1,5 +1,5 @@
 include CHANGELOG.md CITATION.cff
-recursive-include examples *.py *.ipynb
+recursive-include examples *.py *.ipynb *.md
 include examples/paper_experiments/results/compare.json
 include examples/paper_experiments/results/paired-models.pdf
 include literature/README.md
