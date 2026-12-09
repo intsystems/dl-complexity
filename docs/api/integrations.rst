@@ -11,3 +11,6 @@
 
 .. automodule:: dl_complexity.integrations.torch.sampling
    :members:
+
+.. automodule:: dl_complexity.integrations.torch.mcmc_diagnostics
+   :members:

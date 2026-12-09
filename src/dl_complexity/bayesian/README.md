@@ -13,7 +13,7 @@ _Карта `dl_complexity.bayesian`: подготовленные ожидан�
 | [__init__.py](__init__.py), [base.py](base.py) | Публичные импорты и семейная база |
 | [inputs.py](inputs.py) | Публичные `TemperedLikelihood`, `VariationalTerms`, `LaplaceTerms`, `KroneckerBlock`, `KFACFactors` |
 | [wbic.py](wbic.py), [variational.py](variational.py), [laplace.py](laplace.py) | Конкретные оценщики. `_check_inputs` и `_estimate` — защищённые точки реализации |
-| [preparation.py](preparation.py) | Публичные явные функции `prepare_variational_terms` и `prepare_gaussian_linear_kfac` |
+| [preparation.py](preparation.py) | Публичные явные функции `prepare_variational_terms`, `prepare_gaussian_linear_kfac` и `prepare_mlp_kfac` |
 | [_checks.py](_checks.py) | Внутренний `scalar_metadata`: проверка scalar shape/type. Имя функции без `_`, но модуль приватный и функция не экспортируется |
 | [laplace.py](laplace.py) | Приватный `_psd_eigenvalues`: проверка и спектр PSD-фактора |
 
@@ -97,7 +97,7 @@ $$
 
 `_psd_eigenvalues` симметризует принятую матрицу и обрезает только малые отрицательные собственные значения в пределах допуска `100 · eps · max(1, maxabs(M))`. Существенная отрицательная кривизна вызывает ошибку. Это обработка roundoff, без подбора damping.
 
-`prepare_gaussian_linear_kfac` поддерживает только точный встроенный класс `nn.Linear`, согласованные `X[N,p₀]`, `y[N,g]`, нормальный likelihood с известным `noise_std` и изотропный Gaussian prior. Он считает `A = X_augᵀX_aug/N`, `G = I/σ²`, `scale=N`, нормированные likelihood и prior. Для этой модели Hessian точен. Веса не подгоняются, MAP требуется обеспечить отдельно. Общего сборщика факторов для всех слоёв нейросети нет.
+`prepare_gaussian_linear_kfac` поддерживает только точный встроенный класс `nn.Linear`, согласованные `X[N,p₀]`, `y[N,g]`, нормальный likelihood с известным `noise_std` и изотропный Gaussian prior. Он считает `A = X_augᵀX_aug/N`, `G = I/σ²`, `scale=N`, нормированные likelihood и prior. Для этой модели Hessian точен. Веса не подгоняются, MAP требуется обеспечить отдельно. Для классификационной MLP из Linear, Tanh и ReLU без inplace функция `prepare_mlp_kfac` строит блочную аппроксимацию GGN в заданной точке, а не точный гессиан.
 
 ## 🧪 Минимальный вход и дальнейшее чтение
 

@@ -1,6 +1,6 @@
 # Справочник публичного API
 
-_DL Complexity 0.1.0a1. Импорты, параметры вызовов и возвращаемые объекты._
+_Импорты, параметры вызовов и возвращаемые объекты._
 
 ---
 
@@ -2430,6 +2430,8 @@ Returns:
 
 ### `BinaryModelCodec`
 
+Для BatchNorm1d/2d с `affine=True` кодек отличает отсутствие смещения от нулевого смещения.
+
 [Исходник](../src/dl_complexity/compression/codecs.py#L447)
 
 ```text
@@ -2875,7 +2877,7 @@ Raises:
     ValueError: If model/helper names, state or numerical values are unsupported.
 
 Notes:
-    O(P) model copy plus sum_l O(K_l*P_l + K_l*r) projection work. The result
+    O(P) model copy plus sum_l O(K_l*P_l + K_l*log r + r) projection work. The result
     retains helpers and indices; it is not automatically a smaller dense model.
 ```
 
@@ -3218,8 +3220,8 @@ Raises:
 
 Notes:
     Unquantized z_k = <A,M_k>; each z_k is replaced by its nearest grid point.
-    Coefficients cost O(K*P), nearest-grid search O(K*r), with corresponding
-    broadcast temporaries. Returned helper clones cost O(K*P); all work is no_grad.
+    Accumulation and distances use at least float32 for half inputs.
+    Coefficients cost O(K*P); grid validation and search cost O(r + K*log r). Returned helper clones cost O(K*P); all work is no_grad.
 ```
 
 </details>
@@ -3849,6 +3851,15 @@ the number of batches.
 </details>
 
 ---
+
+### `diagnose_chains(chains) -> MCMCDiagnostics`
+
+[Исходник](../src/dl_complexity/integrations/torch/mcmc_diagnostics.py).
+Импорт из `dl_complexity.integrations.torch`. Передайте независимые `PosteriorDraws`
+одной цели, с одинаковыми размерами, порядком параметров и наблюдений.
+Результат содержит диагностики параметров и правдоподобия, доли принятия,
+оценки критерия по цепям, стандартную ошибку их среднего и предупреждения.
+[Ограничения](library_guide.md#7-posterior-sampling-для-waicwbic).
 
 <a id="api-dl_complexity-integrations-torch-sampling-posteriordraws"></a>
 

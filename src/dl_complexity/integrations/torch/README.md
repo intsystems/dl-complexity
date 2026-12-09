@@ -13,6 +13,7 @@ _Карта `dl_complexity.integrations.torch`: pointwise likelihood, изоли
 | [likelihood.py](likelihood.py) | `CategoricalLikelihood`, `GaussianLikelihood`, `prepare_fit_statistics` | Валидация batch, observation axis и суммирование likelihood |
 | [training.py](training.py) | `TrainingRun`, `run_training` | Вложенная функция `record(status)` сохраняет метаданные запуска |
 | [sampling.py](sampling.py) | `Langevin`, `PosteriorDraws`, `sample_posterior`, `prepare_posterior_log_likelihood`, `prepare_tempered_likelihood` | `_Target`: eval-копия модели, плоский вектор весов, U(w) и его градиент |
+| [mcmc_diagnostics.py](mcmc_diagnostics.py) | `diagnose_chains`, `MCMCDiagnostics` | Сравнение независимых цепей одной цели без повторного сэмплирования |
 | [model.py](model.py) | Не экспортируется через пакетный `__all__` | `model_rng_scope`, `isolated_forward` и вложенный `forward` |
 | [__init__.py](__init__.py) | Пакетные импорты перечисленных публичных имён | Дополнительной логики нет |
 

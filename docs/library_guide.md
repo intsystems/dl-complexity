@@ -96,27 +96,26 @@ result = method.estimate(inputs=prepared)
 Из корня проекта установите библиотеку: `python -m pip install -e .`.
 Следующий пример задаёт точное MLE нормальной модели, а не запускает обучение.
 
-```python
-import torch
-from torch import nn
-
-from dl_complexity import DataSource, ModelContext
-from dl_complexity.criteria import BIC
-from dl_complexity.integrations.torch import GaussianLikelihood
-
-x = torch.ones(4, 1, dtype=torch.float64)
-y = torch.tensor([[1.], [2.], [4.], [5.]], dtype=torch.float64)
-model = nn.Linear(1, 1, bias=False, dtype=torch.float64)
-with torch.no_grad():
-    model.weight.fill_(3.)
-
-context = ModelContext(model, likelihood=GaussianLikelihood(sigma=1.))
-data = DataSource.from_tensors(x, y)
-method = BIC()
-assert method.check(context, data=data).ready
-result = method.estimate(context, data=data)
-print(result.primary.value.item())  # 18.737802626757272
-print(result.primary.unit)          # native_ic
+```{doctest} criteria
+>>> import torch
+>>> from torch import nn
+>>> from dl_complexity import DataSource, ModelContext
+>>> from dl_complexity.criteria import BIC
+>>> from dl_complexity.integrations.torch import GaussianLikelihood
+>>> x = torch.ones(4, 1, dtype=torch.float64)
+>>> y = torch.tensor([[1.], [2.], [4.], [5.]], dtype=torch.float64)
+>>> model = nn.Linear(1, 1, bias=False, dtype=torch.float64)
+>>> with torch.no_grad():
+...     _ = model.weight.fill_(3.)
+>>> context = ModelContext(model, likelihood=GaussianLikelihood(sigma=1.))
+>>> data = DataSource.from_tensors(x, y)
+>>> method = BIC()
+>>> assert method.check(context, data=data).ready
+>>> result = method.estimate(context, data=data)
+>>> print(round(result.primary.value.item(), 4))
+18.7378
+>>> print(result.primary.unit)
+native_ic
 ```
 
 В `GaussianLikelihood(sigma=1.0)` параметр `sigma` — известное положительное
@@ -148,16 +147,18 @@ print(result.primary.unit)          # native_ic
 `prepare_fit_statistics(context, data=..., parameter_count="trainable")`
 вычисляет likelihood один раз. Пример продолжает предыдущий код:
 
-```python
-from dl_complexity import ComplexitySuite
-from dl_complexity.criteria import AIC, HQIC
-from dl_complexity.integrations.torch import prepare_fit_statistics
-
-stats = prepare_fit_statistics(context, data=data)
-suite = ComplexitySuite({"aic": AIC(), "bic": BIC(), "hqic": HQIC()})
-outcomes = suite.estimate(inputs={name: stats for name in suite.methods})
-for name, outcome in outcomes.items():
-    print(name, outcome.result.primary.value.item())
+```{doctest} criteria
+>>> from dl_complexity import ComplexitySuite
+>>> from dl_complexity.criteria import AIC, BIC, HQIC
+>>> from dl_complexity.integrations.torch import prepare_fit_statistics
+>>> stats = prepare_fit_statistics(context, data=data)
+>>> suite = ComplexitySuite({"aic": AIC(), "bic": BIC(), "hqic": HQIC()})
+>>> outcomes = suite.estimate(inputs={name: stats for name in suite.methods})
+>>> for name, outcome in outcomes.items():
+...     print(name, round(outcome.result.primary.value.item(), 4))
+aic 19.3515
+bic 18.7378
+hqic 18.0048
 ```
 
 У `ComplexitySuite` параметр `errors="raise"` означает остановку при ошибке,
@@ -245,6 +246,30 @@ prepare_tempered_likelihood(context, *, data, sampler, prior_precision)
 Первая функция возвращает `PosteriorDraws`, две следующие — входы WAIC и WBIC.
 WAIC-preparer использует обычный posterior, WBIC-preparer — `beta=1/log(n)`.
 Число шагов само по себе не доказывает сходимость или хорошее смешивание цепи.
+
+### Диагностика нескольких цепей
+
+`diagnose_chains(chains)` принимает не менее двух независимых `PosteriorDraws`
+одной длины и одной цели. Фиксируйте порядок объектов и преобразования **между**
+цепями: совпадение ID этого не гарантирует. Не смешивайте разные температуры.
+Диагностика не запускает сэмплер и не изменяет `check` или `estimate`.
+
+`MCMCDiagnostics` содержит ранговый и свёрнутый $\hat R$, bulk/tail ESS
+и ошибку среднего для параметров и полного log-likelihood, для WAIC также
+по каждому объекту. `criterion_mcse` — стандартная ошибка среднего отдельных
+оценок критерия по цепям, не ошибка WAIC после объединения выборок.
+Проверяйте `warnings`: отсутствие предупреждений не доказывает сходимость.
+
+```{doctest}
+>>> import torch
+>>> from dl_complexity.integrations.torch import PosteriorDraws, diagnose_chains
+>>> x = torch.arange(20, dtype=torch.float64).reshape(-1, 1)
+>>> chains = [PosteriorDraws(x + k, ("w",), -x - k, 1, 1., 1., 0., None, seed=k)
+...           for k in (0, 100)]
+>>> report = diagnose_chains(chains)
+>>> report.criterion, report.num_chains, bool(report.parameters.rhat[0] > 1.01)
+('WAIC', 2, True)
+```
 
 ## 8. Моя ветка: prequential coding
 
@@ -416,6 +441,7 @@ TwoPartMDL(unit="nats")
 
 `codec.encode(model)` возвращает `EncodedModel` с `payload` и `length_bits`.
 `codec.decode(encoded, model_factory=None)` восстанавливает модель.
+Для BatchNorm1d/2d отдельно сохраняется отключённое смещение при `affine=True`.
 Длина учитывает заголовок, архитектуру и метаданные. Одно лишь обнуление или
 округление весов не гарантирует уменьшения размера сообщения.
 
@@ -463,6 +489,15 @@ Helper-направления и алфавит должны быть согла
 параметрами; `spectral=True` добавляет спектральные нормы двумерных матриц.
 Вместо контекста можно передать `WeightInputs(weights, provenance=None)`.
 Единого `primary` у диагностик нет.
+
+```{doctest}
+>>> import torch
+>>> from dl_complexity.diagnostics import WeightInputs, WeightStatistics
+>>> weights = WeightInputs({"w": torch.ones(2049, dtype=torch.float16)})
+>>> count = WeightStatistics().estimate(inputs=weights).quantities["parameter_count"].value
+>>> count.item(), count.dtype
+(2049, torch.int64)
+```
 
 `run_training(context, seed=...)` из `dl_complexity.integrations.torch` явно
 запускает `context.training`: вызывает `train(model, **config)` с заданным внешним
