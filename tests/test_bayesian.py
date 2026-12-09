@@ -337,3 +337,102 @@ def test_mlp_kfac_rejects_shared_parameters():
             torch.arange(2),
             prior_precision=1,
         )
+
+
+@pytest.mark.parametrize("activation,bias", [(nn.Tanh, True), (nn.ReLU, False)])
+def test_mlp_kfac_uses_product_of_mean_factors_on_distinct_inputs(activation, bias):
+    """Independent Jacobian/Hessian oracle for KFAC, not the full network GGN."""
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(17)
+        model = nn.Sequential(
+            nn.Linear(2, 3, bias=bias), activation(), nn.Linear(3, 3, bias=not bias)
+        ).double()
+    x = torch.tensor([[-2, 1], [1, -3], [0.5, 0.6]], dtype=torch.double)
+    y = torch.tensor([1, 0, 2])
+    alpha = 1.7
+    expected = []
+    for i, inputs in [(0, x), (2, model[:2](x))]:
+        a = inputs
+        if model[i].bias is not None:
+            a = torch.cat((a, a.new_ones(len(x), 1)), dim=1)
+        tail = model[i + 1 :]
+        pullbacks = []
+        for z, label in zip(model[i](inputs), y):
+            jac = torch.autograd.functional.jacobian(tail, z)
+            hess = torch.autograd.functional.hessian(
+                lambda logits: nn.functional.cross_entropy(logits, label), tail(z)
+            )
+            pullbacks.append(jac.T @ hess @ jac)
+        expected.append((a.T @ a / len(x), torch.stack(pullbacks).mean(0)))
+
+    for repeats in (1, 2):
+        factors = prepare_mlp_kfac(
+            model, x.repeat(repeats, 1), y.repeat(repeats), prior_precision=alpha
+        )
+        logdet = 0.0
+        for block, (a, g) in zip(factors.blocks, expected, strict=True):
+            torch.testing.assert_close(block.activation_factor, a)
+            torch.testing.assert_close(block.output_factor, g)
+            assert block.scale == len(x) * repeats
+            precision = block.scale * torch.kron(g, a)
+            precision.diagonal().add_(alpha)
+            logdet += torch.logdet(precision)
+        result = KFACLaplace().estimate(inputs=factors)
+        theta = nn.utils.parameters_to_vector(model.parameters())
+        nll = nn.functional.cross_entropy(model(x), y, reduction="sum") * repeats
+        # The Gaussian prior normalizer cancels the 2*pi Laplace term.
+        reference = nll + 0.5 * (
+            alpha * theta.square().sum() - theta.numel() * math.log(alpha) + logdet
+        )
+        torch.testing.assert_close(result.primary.value, reference)
+
+
+def test_diagonal_normal_elbo_and_pathwise_gradients():
+    """Two symmetric nodes integrate the separable quadratic NLL exactly."""
+
+    class TwoNodeNormal(Normal):
+        def rsample(self, sample_shape=torch.Size()):
+            assert sample_shape == (2,)
+            return torch.stack((self.loc - self.scale, self.loc + self.scale))
+
+    y = torch.tensor([[2.0, -0.5], [0.0, 0.75], [0.5, -1.0]], dtype=torch.double)
+    mean = y.new_tensor([0.3, -0.2], requires_grad=True)
+    log_std = y.new_tensor([-0.7, 0.1], requires_grad=True)
+    prior = Normal(y.new_tensor([-0.2, 0.5]), y.new_tensor([1.2, 0.8]))
+
+    def total_nll(theta):
+        return 0.5 * ((theta - y).square() + math.log(2 * math.pi)).sum()
+
+    q = TwoNodeNormal(mean, log_std.exp())
+    terms = prepare_variational_terms(q, prior, total_nll, n_samples=2, n=len(y))
+    result = VariationalCode().estimate(inputs=terms)
+    delta = mean - prior.mean
+    ratio = q.variance / prior.variance
+    kl = 0.5 * (ratio + delta.square() / prior.variance - 1 - ratio.log()).sum()
+    nll = total_nll(mean) + 0.5 * len(y) * q.variance.sum()
+    torch.testing.assert_close(result.quantities["expected_nll"].value, nll)
+    torch.testing.assert_close(result.quantities["kl_divergence"].value, kl)
+    torch.testing.assert_close(
+        result.primary.to("bits").value, (nll + kl) / math.log(2)
+    )
+    dm, ds = torch.autograd.grad(result.primary.value, (mean, log_std))
+    torch.testing.assert_close(dm, (mean - y).sum(0) + delta / prior.variance)
+    torch.testing.assert_close(ds, len(y) * q.variance + ratio - 1)
+
+    # For standard Normal noise, Var(a*Z + b*Z^2) = a^2 + 2*b^2.
+    variance = (
+        delta.square() * ratio / prior.variance + 0.5 * (ratio - 1).square()
+    ).sum()
+    samples = 2048
+    with torch.no_grad(), torch.random.fork_rng(devices=[]):
+        torch.manual_seed(284)
+        mc = prepare_variational_terms(
+            Normal(mean, log_std.exp()),
+            prior,
+            total_nll,
+            n_samples=samples,
+            analytic_kl=False,
+        )
+    torch.testing.assert_close(
+        mc.kl_divergence, kl, rtol=0, atol=6 * math.sqrt(variance.item() / samples)
+    )
