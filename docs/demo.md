@@ -1,22 +1,41 @@
-# Воспроизводимая демонстрация
+# Демонстрации
 
-## Демонстрационный Jupyter-ноутбук
+## Какой ноутбук открыть?
 
-{download}`Скачать ноутбук с выполненными ячейками <../examples/demo.ipynb>`.
-В репозитории он расположен в `examples/demo.ipynb`; сохранённые таблицы и два
-графика можно просматривать без запуска.
+Во всех пяти файлах сохранены таблицы и графики. Их можно посмотреть без обучения.
+Если хотите разобраться с API, начните с обзора. Для прикладной задачи можно сразу
+открыть нужный пример: ни один ноутбук не требует результатов предыдущего.
 
-Из корня проекта в своём Python-окружении:
+| Скачать ноутбук | Данные | Какой вопрос разбираем |
+| --- | --- | --- |
+| {download}`Обзор и эталоны <../examples/demo.ipynb>` | Синтетические | Как проверить результат оценщика вручную и сравнить протоколы на MLP? |
+| {download}`01. Выбор модели <../examples/01_model_selection.ipynb>` | Fashion-MNIST | Почему BIC предпочитает линейную модель, хотя у широкой сети ошибка на тесте меньше? |
+| {download}`02. Сжатие CNN <../examples/02_model_compression.ipynb>` | Fashion-MNIST | Хватит ли 6 КиБ, если можно потерять не больше одного процентного пункта точности на валидации? |
+| {download}`03. Скорость обучения <../examples/03_learning_efficiency.ipynb>` | MNIST | Почему сеть с лучшей итоговой точностью может потратить больше битов на передачу меток? |
+| {download}`04. Байесовская сложность <../examples/04_bayesian_complexity.ipynb>` | Digits | Что изменится, если оставить 610 параметров, но сильнее штрафовать большие веса? |
+
+## Запуск из репозитория
+
+Все примеры находятся в [каталоге examples](https://github.com/intsystems/dl-complexity/tree/master/examples). После [создания окружения](installation.md)
+выполните из корня проекта:
 
 ```bash
 python -m pip install -e ".[demo]"
-python -m jupyterlab examples/demo.ipynb
+python -m jupyterlab examples/
 ```
 
-Выберите ядро установленного окружения и выполните **Restart Kernel and Run All
-Cells**. Ноутбук работает на CPU, генерирует данные локально и не записывает файлы.
-Обычно вычисления занимают от нескольких секунд до минуты после загрузки Python
-и Torch. Запуск поддерживается из корня репозитория и из `examples/`.
+Выберите ноутбук и выполните **Restart Kernel and Run All Cells**. Достаточно CPU.
+Обзорный `demo.ipynb` запускайте в дереве проекта: он использует исходники из
+`src/` и соседний `prequential_demo.py`. Обзор генерирует данные сам, а Digits
+входит в scikit-learn. Для первого запуска 01–03 нужен интернет. Данные сохраняются
+в `~/.cache/dl-complexity`; путь можно изменить через `DL_COMPLEXITY_DATA`.
+
+В 01–04 приведены результаты одного запуска (`MODE = "quick"`). Для пяти запусков
+обучения укажите `MODE = "full"` и выполните все ячейки заново. В 04 число
+запусков обучения и число цепей — разные настройки. В сохранённом примере
+цепи не прошли диагностику, поэтому WAIC и WBIC не участвуют в выборе модели.
+
+## Что проверяет обзорный ноутбук?
 
 Показаны общий `check`/`estimate` API, AIC/BIC/HQIC с аналитическим MLE,
 WAIC/WBIC с настоящими выборками из известного Gaussian posterior,
@@ -38,7 +57,19 @@ posterior. Двухчастный MDL проверяется прямым под
 с test NLL, generalization gap и несколькими seeds описано отдельно в
 [протоколе экспериментов](experiments.md).
 
-## Общий интерфейс
+## Примеры на Python
+
+Эти файлы можно запускать без Jupyter. Для `replay_streams.py` нужен
+`prequential_demo.py` в той же папке.
+
+- {download}`quickstart.py <../examples/quickstart.py>` — общий интерфейс и недостающие входы.
+- {download}`compression_demo.py <../examples/compression_demo.py>` — три способа сжатия и граница Арора.
+- {download}`bayesian_mlp.py <../examples/bayesian_mlp.py>` — KFAC–Лаплас и вариационный код для MLP.
+- {download}`waic_wbic_mlp.py <../examples/waic_wbic_mlp.py>` — обучение сетей разной ширины и выборки MALA.
+- {download}`replay_streams.py <../examples/replay_streams.py>` — два способа повторения с усреднением весов.
+- {download}`prequential_demo.py <../examples/prequential_demo.py>` — три протокола с калибровкой и без неё.
+
+### Общий интерфейс
 
 После [установки](installation.md) запустите из корня репозитория:
 
@@ -51,10 +82,6 @@ python examples/quickstart.py
 Модель с нулевыми весами служит демонстрацией API, её оптимальность не заявляется.
 
 ## Prequential coding на MLP
-
-{download}`Скачать полный исполняемый пример <../examples/prequential_demo.py>`.
-При сборке Sphinx файл включается в HTML-сайт; скачивание работает и до
-публикации изменений в GitHub.
 
 ```bash
 python examples/prequential_demo.py
@@ -136,8 +163,10 @@ $$
 и generalization gap должны добавляться отдельным исследовательским протоколом.
 Пошаговое объяснение callbacks: [руководство](prequential.md).
 
-## Другие примеры
+## Эксперименты к публикациям
 
-`python examples/waic_wbic_mlp.py` сравнивает AIC/BIC с WAIC/WBIC на
-teacher–student MLP и запускает MALA. Это отдельный, более дорогой пример.
-Публичные сигнатуры подготовки выборок доступны в [API](api/integrations.rst).
+Для [технического отчёта](https://github.com/intsystems/dl-complexity/tree/master/examples/paper_experiments)
+и [блог-поста](https://github.com/intsystems/dl-complexity/tree/master/examples/blog_experiments)
+сохранены скрипты, численные результаты и рисунки. Это отдельные эксперименты
+на синтетических данных. Для сравнения методов на новых данных см.
+[протокол экспериментов](experiments.md).

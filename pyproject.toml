@@ -28,7 +28,10 @@ dependencies = ["torch>=2.2"]
 
 [project.optional-dependencies]
 test = ["pytest>=8", "pytest-cov>=5", "numpy"]
-demo = ["jupyterlab>=4", "ipykernel>=6.29", "nbclient>=0.10", "matplotlib>=3.8"]
+demo = [
+    "jupyterlab>=4", "ipykernel>=6.29", "nbclient>=0.10", "matplotlib>=3.8",
+    "numpy", "pandas", "torchvision", "scikit-learn",
+]
 docs = [
     "sphinx>=7.4",
     "myst-parser>=3",
