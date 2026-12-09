@@ -17,6 +17,7 @@ from dl_complexity.bayesian import (
     VariationalTerms,
     WBIC,
     prepare_gaussian_linear_kfac,
+    prepare_mlp_kfac,
     prepare_variational_terms,
 )
 from dl_complexity.errors import InputError
@@ -293,3 +294,46 @@ def test_laplace_preflight_does_not_factorise_or_scan_tensors(monkeypatch):
         -1.0, -2.0, (KroneckerBlock(torch.eye(2), torch.eye(1)),), 1.0, "ggn"
     )
     assert KFACLaplace().check(inputs=factors).ready
+
+
+def test_mlp_kfac_matches_dense_ggn_blocks_for_repeated_input():
+    # Identical inputs make the within-layer Kronecker factorization exact.
+    model = nn.Sequential(nn.Linear(2, 3), nn.Tanh(), nn.Linear(3, 2)).double()
+    x = torch.tensor([[0.5, -1.0]], dtype=torch.double).repeat(3, 1)
+    y = torch.tensor([0, 1, 0])
+    factors = prepare_mlp_kfac(model, x, y, prior_precision=2.0)
+    logits = model(x)
+    p = logits[0].softmax(0)
+    curvature = p.diag() - p.outer(p)
+    logdet = 0.0
+    assert len(factors.blocks) == 2
+    for layer, block in zip((model[0], model[2]), factors.blocks):
+        rows = []
+        for output in logits[0]:
+            w, b = torch.autograd.grad(
+                output, (layer.weight, layer.bias), retain_graph=True
+            )
+            rows.append(torch.cat((w, b[:, None]), dim=1).flatten())
+        jac = torch.stack(rows)
+        dense = len(x) * jac.T @ curvature @ jac
+        torch.testing.assert_close(
+            block.scale * torch.kron(block.output_factor, block.activation_factor),
+            dense,
+        )
+        logdet += torch.logdet(dense + 2 * torch.eye(len(dense)))
+    result = KFACLaplace().estimate(inputs=factors)
+    torch.testing.assert_close(
+        result.quantities["half_logdet_precision"].value, logdet / 2
+    )
+    assert all(p.grad is None for p in model.parameters())
+
+
+def test_mlp_kfac_rejects_shared_parameters():
+    layer = nn.Linear(2, 2)
+    with pytest.raises(InputError, match="Shared"):
+        prepare_mlp_kfac(
+            nn.Sequential(layer, layer),
+            torch.eye(2),
+            torch.arange(2),
+            prior_precision=1,
+        )

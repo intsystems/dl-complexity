@@ -11,6 +11,7 @@ from dl_complexity.bayesian.inputs import (
 from dl_complexity.bayesian.laplace import KFACLaplace
 from dl_complexity.bayesian.preparation import (
     prepare_gaussian_linear_kfac,
+    prepare_mlp_kfac,
     prepare_variational_terms,
 )
 from dl_complexity.bayesian.variational import VariationalCode
@@ -27,5 +28,6 @@ __all__ = [
     "VariationalCode",
     "WBIC",
     "prepare_gaussian_linear_kfac",
+    "prepare_mlp_kfac",
     "prepare_variational_terms",
 ]

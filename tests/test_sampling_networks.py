@@ -365,13 +365,15 @@ def test_observation_count_must_match_and_stay_constant():
         size = 40 if len(calls) == 1 else 30
         return [(x[:size], y[:size])]
 
-    with pytest.raises(InputError, match="number of observations"):
-        sample_posterior(
-            context,
-            data=DataSource(shrinking),
-            sampler=Langevin(1e-3, 2, seed=0),
-            prior_precision=1.0,
-        )
+    # Freeze the first traversal instead of detecting drift after it happened.
+    draws = sample_posterior(
+        context,
+        data=DataSource(shrinking),
+        sampler=Langevin(1e-3, 2, seed=0),
+        prior_precision=1.0,
+    )
+    assert len(calls) == 1
+    assert draws.log_likelihood.shape == (2, 40)
 
 
 def test_malformed_sources_and_uncopyable_models_are_rejected():

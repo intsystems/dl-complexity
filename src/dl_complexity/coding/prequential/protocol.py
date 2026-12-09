@@ -7,7 +7,7 @@ contract; their closed-over state cannot be audited automatically.
 
 Reference: Bornschein, Li & Hutter, arXiv:2210.07931, Section 2 and Appendix B.1.
 Implemented variants: chunk-from-scratch, online minibatch, and uniform replay
-from the revealed prefix. Replay streams/EMA/image augmentation are not claimed.
+from the revealed prefix (random indices or sequential replay streams).
 """
 
 import math
@@ -331,6 +331,32 @@ def prepare_online(
     )
 
 
+def replay_streams(count: int, *, seed: int = 0) -> Callable:
+    """Create one stateful replay policy per run (Bornschein et al., Eq. 1).
+
+    Each pointer advances one position or resets to zero with probability 1/t,
+    keeping it uniform over the t revealed observations. Use batch_size=1 for
+    Algorithm 1. For larger batches advance through all arrivals and return
+    only the final positions. State costs O(count), excluding the input/ledger.
+    """
+    positive_int(count, "count")
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    positions = torch.zeros(count, dtype=torch.long, device="cpu")
+    seen = 0
+
+    def policy(stop):
+        nonlocal seen
+        if stop <= seen:
+            raise InputError("Replay streams require a growing prefix")
+        for t in range(seen + 1, stop + 1):
+            reset = torch.rand(count, generator=generator, device="cpu") < 1 / t
+            positions.add_(1).masked_fill_(reset, 0)
+        seen = stop
+        return positions.tolist()
+
+    return policy
+
+
 def prepare_replay(
     x: torch.Tensor,
     y: torch.Tensor,
@@ -353,8 +379,8 @@ def prepare_replay(
     Callback: ``update(state, new_x, new_y, replay_x, replay_y)``. Replay is drawn
     after scoring the new minibatch, from indices below its exclusive stop.
     A custom ``replay_policy(revealed_count)`` may return only such indices.
-    This is exact revealed-prefix random replay, not the paper's replay-streams
-    memory optimization or a claim to reproduce its empirical experiments.
+    Default: random replay without replacement. Pass replay_streams(k) for
+    independent sequential pointers, which may coincide.
 
     Args:
         x (Tensor): Materialized observations [n, ...].

@@ -16,6 +16,7 @@ import copy
 import math
 import numbers
 from dataclasses import dataclass
+from itertools import cycle
 
 import torch
 
@@ -270,6 +271,9 @@ def sample_posterior(
         PosteriorDraws
 
     The model itself, its mode and the global torch RNG are not changed.
+    The first traversal is frozen for the chain: shuffled loaders must not
+    permute pointwise likelihood columns between draws. This costs one dataset
+    in memory and fixes any random transforms for this chain.
     One full-batch step costs one forward/backward pass over the data.
     """
     if context is None or context.likelihood is None:
@@ -280,7 +284,7 @@ def sample_posterior(
         raise InputError("Provide a DataSource with explicit observation conventions")
     if data.one_shot:
         raise InputError(
-            "Sampling iterates the data many times; provide a reusable DataSource"
+            "Provide a reusable DataSource, not a one-shot iterator"
         )
     if not isinstance(sampler, Langevin):
         raise InputError("sampler must be a Langevin configuration")
@@ -289,6 +293,18 @@ def sample_posterior(
     gamma = _finite_nonnegative(localization, "localization")
 
     with model_rng_scope(context.model):
+        # Copy each batch before advancing: a loader may reuse its buffers.
+        # Clone only visible tensor elements, not the storage behind views.
+        def snapshot(value):
+            if isinstance(value, torch.Tensor):
+                return value.detach().clone()
+            if isinstance(value, (tuple, list)):
+                return type(value)(snapshot(v) for v in value)
+            return copy.deepcopy(value)
+
+        data = DataSource(
+            tuple(snapshot(b) for b in data), data.n_observations, data.data_id
+        )
         target = _Target(context, data, alpha=alpha, beta=beta, gamma=gamma)
         w = target.start.clone()
         generator = torch.Generator(device=w.device)
@@ -309,36 +325,22 @@ def sample_posterior(
         noise_sd = math.sqrt(2 * h)
         draws, rows = [], []
         accepted = 0
-        batches = iter(data)
-
-        def next_batch():
-            nonlocal batches
-            try:
-                return next(batches)
-            except StopIteration:
-                batches = iter(data)
-                return next(batches)
-
-        def full_pass(point, *, grad):  # same data on every pass
-            result = target.full(point, grad=grad)
-            if result[3:] != (n, num_batches):
-                raise InputError(
-                    "The DataSource changed its number of observations or batches"
-                )
-            return result[:3]
+        batches = cycle(data)
 
         for step in range(1, sampler.total_steps + 1):
             noise = torch.randn(
                 w.shape, generator=generator, dtype=w.dtype, device=w.device
             )
             if sampler.minibatch:
-                _, gradient = target.minibatch_gradient(w, next_batch(), num_batches)
+                _, gradient = target.minibatch_gradient(w, next(batches), num_batches)
                 w = (w - h * gradient + noise_sd * noise).detach()
                 _check_finite(w, step=step)
             else:
                 proposal = (w - h * gradient + noise_sd * noise).detach()
                 _check_finite(proposal, step=step)
-                p_energy, p_gradient, p_pointwise = full_pass(proposal, grad=True)
+                p_energy, p_gradient, p_pointwise, _, _ = target.full(
+                    proposal, grad=True
+                )
                 if sampler.metropolis:  # MH with Gaussian proposals q(w'|w)
                     forward = (proposal - w + h * gradient).square().sum() / (4 * h)
                     backward = (w - proposal + h * p_gradient).square().sum() / (4 * h)
@@ -362,7 +364,7 @@ def sample_posterior(
                     accepted += 1
             if step > sampler.burn_in and (step - sampler.burn_in) % sampler.thin == 0:
                 if sampler.minibatch:
-                    _, _, pointwise = full_pass(w, grad=False)
+                    _, _, pointwise, _, _ = target.full(w, grad=False)
                 draws.append(w.clone())
                 rows.append(pointwise.clone())
 
@@ -410,7 +412,7 @@ def prepare_tempered_likelihood(context, *, data, sampler, prior_precision):
         raise InputError("Provide a DataSource with explicit observation conventions")
     if data.one_shot:
         raise InputError(
-            "Sampling iterates the data many times; provide a reusable DataSource"
+            "Provide a reusable DataSource, not a one-shot iterator"
         )
     n = data.n_observations
     if n is None:
@@ -419,6 +421,7 @@ def prepare_tempered_likelihood(context, *, data, sampler, prior_precision):
             if not isinstance(batch, (tuple, list)) or len(batch) != 2:
                 raise InputError("Each batch must contain (inputs, targets)")
             n += len(batch[1])
+        data = DataSource(data.batches, n, data.data_id)
     if n <= 1:
         raise InputError("WBIC requires n > 1")
     draws = sample_posterior(
