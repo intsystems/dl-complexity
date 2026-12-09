@@ -1,5 +1,14 @@
 # Установка и сборка документации
 
+Для [первого сравнения](first_comparison.md) достаточно Python и библиотеки.
+Скачайте [репозиторий](https://github.com/intsystems/dl-complexity)
+или склонируйте его, затем перейдите в каталог проекта:
+
+```bash
+git clone https://github.com/intsystems/dl-complexity.git
+cd dl-complexity
+```
+
 ## Окружение
 
 Нужны Python 3.11+ и PyTorch 2.2+. GPU, внешние датасеты и доступ к сети

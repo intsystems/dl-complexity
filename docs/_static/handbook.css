@@ -1,0 +1,123 @@
+/* Reading column and navigation */
+:root {
+    --ink: #1a3033;
+    --pine: #123b3b;
+    --teal: #096960;
+    --rule: #d3e2dd;
+    --paper: #f3f7f4;
+}
+.wy-nav-side, .wy-side-nav-search, .wy-nav-top { background: var(--pine); }
+.wy-side-nav-search { padding: 1.5rem 1.2rem .75rem; }
+.wy-side-nav-search > a { font: bold 1.45rem Georgia, serif; }
+.wy-side-nav-search > a::before { display: none; }
+.wy-side-nav-search input[type=text] {
+    border: 1px solid #749691;
+    border-radius: 5px;
+    padding: .6rem .8rem;
+    font-size: .95rem;
+}
+.wy-menu-vertical p.caption { color: #a7dcca; letter-spacing: .07em; margin-top: 1.1rem; }
+.wy-menu-vertical a { color: #f2f7f6; font-size: .96rem; line-height: 1.45; }
+.wy-menu-vertical a:hover { background: #245454; color: white; }
+.wy-menu-vertical li.current > a:hover { color: var(--ink); background: #dbeae5; }
+.wy-nav-content-wrap { background: var(--paper); }
+.wy-nav-content {
+    background: white;
+    color: var(--ink);
+    max-width: 970px;
+    min-height: 100vh;
+    padding: 2rem clamp(2rem, 5vw, 5rem) 4rem;
+}
+.wy-breadcrumbs, .wy-breadcrumbs-aside { font-size: .9rem; }
+.wy-nav-content a { color: var(--teal); }
+.wy-nav-content a:hover { text-decoration: underline; }
+.rst-content p, .rst-content li p, .rst-content .section li {
+    font-size: 1.085rem;
+    line-height: 1.65;
+}
+.rst-content h1, .rst-content h2, .rst-content h3 {
+    color: var(--pine);
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.rst-content h1 { font-size: clamp(2rem, 3.5vw, 2.85rem); }
+.rst-content h2 { font-size: 1.82rem; margin-top: 2.25rem; }
+.rst-content h3 { font-size: 1.4rem; margin-top: 1.75rem; }
+.rst-content section { scroll-margin-top: 1.5rem; }
+.rst-content figure { margin: 1.5rem 0; }
+.rst-content figcaption p { font-size: .96rem; color: #415956; }
+.rst-content figure img { max-width: 100%; }
+.rst-content a.reference.external::after { display: none; }
+
+/* Keep wide data, formulae and code scrollable inside the reading column. */
+.rst-content .wy-table-responsive, .rst-content div.math,
+.rst-content .highlight { max-width: 100%; overflow-x: auto; }
+.rst-content .wy-table-responsive table.docutils { width: 100%; border: 0; }
+.rst-content .wy-table-responsive table.docutils :is(td, th) {
+    white-space: normal;
+    vertical-align: top;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    padding: .7rem .8rem;
+}
+.rst-content .wy-table-responsive table.docutils th { background: #deeee9; color: var(--pine); }
+.rst-content table.docutils :is(td, th) p { font-size: .965rem; line-height: 1.45; }
+.rst-content code.literal, .rst-content .sig, .rst-content dd p, .rst-content li {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.rst-content code.literal { color: #874127; background: #faf6f0; border: 0; font-size: .9em; }
+.rst-content div[class^="highlight"] { border-color: var(--rule); border-radius: 6px; }
+.rst-content .highlight pre { font-size: .92rem; line-height: 1.55; padding: 1rem; }
+.rst-content div.math { padding: .25rem 0; }
+.rst-content dl.py dt.sig { border-color: var(--teal); background: #eaf4f1; color: var(--ink); }
+.rst-content dl.py dt.sig :is(span, em) { white-space: normal; overflow-wrap: anywhere; }
+
+/* The two bars use the same denominator, including on narrow screens. */
+.comparison {
+    padding: 1.4rem 1.6rem;
+    background: var(--paper);
+    border-top: 3px solid var(--teal);
+    border-bottom: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+}
+.comparison figcaption { color: var(--pine); font: bold 1.3rem/1.3 Georgia, serif; }
+.comparison :is(.samples, .bars, .verdict) { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.comparison .samples { margin: 1.2rem 0 .45rem; }
+.comparison strong { display: block; font-size: 1.14rem; margin-top: .15rem; }
+.comparison .bars span { background: #d5e4de; }
+.comparison .bars i { display: block; height: .7rem; background: var(--teal); }
+.comparison .bars span + span i { background: #b3542f; }
+.comparison input[type=range] {
+    width: 100%;
+    margin: .85rem 0;
+    height: 1.6rem;
+    accent-color: var(--pine);
+    cursor: pointer;
+}
+.comparison .verdict { border-top: 1px solid #b8cdc6; padding-top: .85rem; }
+.comparison small { display: block; margin-top: .9rem; color: #49615d; font-size: .88rem; }
+@media screen and (max-width: 768px) {
+    .wy-nav-content { padding: 1.25rem; }
+    .rst-content h2 { font-size: 1.55rem; }
+    .rst-content dl dd { margin-left: .65rem; }
+    .rst-content .wy-table-responsive table.docutils :is(td, th) { min-width: 8rem; }
+    .comparison { padding: 1rem; }
+    .comparison :is(.samples, .bars, .verdict) { gap: .75rem; }
+    .comparison strong { font-size: 1rem; }
+}
+
+/* RTD reserves at least 80% for values, even beside long Russian field names. */
+html.writer-html5 .rst-content dl.field-list {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+@media screen and (max-width: 960px) {
+    html.writer-html5 .rst-content dl.field-list { display: block; }
+    html.writer-html5 .rst-content dl.field-list > dt {
+        display: block;
+        padding-left: 0;
+        margin-top: .75rem;
+    }
+    html.writer-html5 .rst-content dl.field-list > dd { margin-left: 0; }
+}

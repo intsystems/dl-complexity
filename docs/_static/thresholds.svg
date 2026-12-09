@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 164" role="img" aria-labelledby="title">
+  <title id="title">Удвоенный выигрыш 4,027 между штрафами AIC и BIC</title>
+  <g font-family="system-ui, sans-serif" font-size="19" fill="#183c3b">
+    <rect x="226" y="58" width="247.5" height="32" fill="#f3deb7"/>
+    <path d="M36 74H606 M36 68v12 M131 68v12 M321 68v12 M416 68v12 M511 68v12 M606 68v12" fill="none" stroke="#516965" stroke-width="2"/>
+    <path d="M226 48V96 M473.5 48V96" stroke="#14665e" stroke-width="3"/>
+    <path d="M418.57 74V111" stroke="#a73e20" stroke-width="2"/>
+    <circle cx="418.57" cy="74" r="8" fill="#a73e20"/>
+    <g text-anchor="middle" font-weight="600">
+      <text x="226" y="35">AIC · 2</text>
+      <text x="473.5" y="35">BIC · 4,605</text>
+      <text x="418.57" y="138" fill="#97391e">2g = 4,027</text>
+    </g>
+    <text x="30" y="109">0</text><text x="599" y="109">6</text>
+  </g>
+</svg>
