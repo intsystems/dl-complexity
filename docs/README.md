@@ -109,16 +109,15 @@ posterior draws, префиксную историю обучения или с�
 
 - WAIC использует вариант WAIC2 с выборочной дисперсией `ddof=1`.
   WBIC принимает tempered draws. Выборки для обоих готовит сэмплер
-  `dl_complexity.integrations.torch.sampling`; сходимость цепи он не проверяет.
+  `dl_complexity.integrations.torch.sampling`; для сравнения независимых цепей вызовите `diagnose_chains` отдельно.
 - Подготовка точных KFAC-факторов поддерживает один встроенный `nn.Linear`
-  с гауссовским likelihood. Для произвольной сети факторы нужно предоставить.
+  с гауссовским likelihood. Для классификационной MLP есть `prepare_mlp_kfac` (блочная аппроксимация GGN).
 - Arora включает Matrix-Project и условную Theorem 2.1. Полная noise-stability
   Theorem 4.1 и её геометрические условия не реализованы.
 - `ModelContext.structure` описывает модули и параметры, не forward-граф.
   Loss и likelihood задаются отдельно, их соответствие указывает пользователь.
-- `WeightStatistics.parameter_count` — тензор в dtype весов, который может
-  округлять целые числа. Для точного счёта используйте
-  `sum(p.numel() for p in model.parameters())`. `FitStatistics.k` хранится как Python int.
+- `WeightStatistics.parameter_count` хранится в `torch.int64` на устройстве весов,
+  а `FitStatistics.k` — как Python `int`.
 - Бинарный кодек учитывает заголовок и все байты сообщения, но упаковка битов
   использует растущие Python integers. Её стоимость может быть квадратичной
   по длине сообщения. Не загружайте недоверенные payload без внешних ограничений
