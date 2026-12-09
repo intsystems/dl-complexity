@@ -20,6 +20,13 @@ python -m sphinx -b html -W --keep-going docs docs/_build/html
 
 Open `docs/_build/html/index.html` for the generated site, including navigation, search, and the API reference. The [installation guide](docs/installation.md) covers PowerShell, Linux, macOS, and the checks run in CI.
 
+Two small CPU examples use the existing PyTorch estimators:
+
+- [Bayesian MLP](examples/bayesian_mlp.py): train a MAP classifier, estimate KFAC-Laplace evidence and fit a mean-field posterior for model and data bits.
+- [Replay streams](examples/replay_streams.py): compare random and sequential replay with identical EMA updates.
+
+Run `python examples/bayesian_mlp.py` and `python examples/replay_streams.py` after installation.
+
 ## Research goals
 
 Parameter count gives little insight into why highly overparameterized networks generalize. This project studies complexity through the cost of describing a model and its data and through approximations to Bayesian evidence. It implements theoretically motivated estimators through a common interface and tests how well they predict generalization.

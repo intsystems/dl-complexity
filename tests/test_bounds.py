@@ -149,7 +149,7 @@ def test_arora_preparation_accepts_pointwise_cnn_and_rejects_batch_statistics():
         model = nn.Sequential(
             nn.Conv2d(1, 2, 1, bias=False, dtype=torch.float64),
             nn.BatchNorm2d(
-                2, eps=0, affine=False, track_running_stats=track_running_stats
+                2, eps=1e-5, affine=False, track_running_stats=track_running_stats
             ),
             nn.AdaptiveAvgPool2d(1),
             nn.Flatten(),

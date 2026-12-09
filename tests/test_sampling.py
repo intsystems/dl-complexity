@@ -726,3 +726,21 @@ def test_mala_waic_on_singular_product_model(product_runs, record_analytic):
         category="approximation",
     )
     assert oracle["p_waic"] < 1.5
+
+
+@pytest.mark.parametrize("minibatch", [False, True])
+def test_waic_keeps_observation_columns_with_shuffled_source(sampling, minibatch):
+    model = nn.Linear(1, 1, bias=False, dtype=torch.float64)
+    context = ModelContext(model, likelihood=GaussianLikelihood(1.0))
+    x = torch.zeros(2, 1, dtype=torch.float64)
+    y = x.new_tensor([[0.0], [4.0]])
+    orders = iter([y, y.flip(0)] * 10)
+    inputs = sampling.prepare_posterior_log_likelihood(
+        context,
+        data=DataSource(lambda: [(x, next(orders))]),
+        sampler=sampling.Langevin(0.01, 6, seed=7, minibatch=minibatch),
+        prior_precision=1.0,
+    )
+    result = WAIC().estimate(inputs=inputs)
+    assert result.quantities["p_waic"].value == 0
+    assert result.primary.value == pytest.approx(16 + 2 * math.log(2 * math.pi))

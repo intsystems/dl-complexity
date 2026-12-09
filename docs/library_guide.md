@@ -203,10 +203,16 @@ prepare_gaussian_linear_kfac(model, x, y, *,
 `q` и `prior` — распределения PyTorch, `total_nll(theta)` — суммарная NLL для
 параметров `theta`, `n_samples` — число выборок для ожидания.
 `noise_std` — стандартное отклонение Gaussian-шума, `prior_precision` — точность
-изотропного Gaussian prior. Автоматический KFAC-preparer поддерживает один
-Gaussian `nn.Linear`; факторы для произвольной сети передаются отдельно.
+изотропного Gaussian prior. Для Gaussian `nn.Linear` доступна точная кривизна.
+Для классификации `prepare_mlp_kfac(model, x, y, prior_precision=...)` принимает
+обученную в MAP-точке `nn.Sequential` с Linear, Tanh и ReLU без inplace.
+Блоки GGN приближаются произведениями средних факторов; связи между слоями
+отбрасываются. Это не полный Hessian. Пример: `examples/bayesian_mlp.py`.
 
 ## 7. Posterior sampling для WAIC/WBIC
+
+Sampler фиксирует первый проход данных на всю цепочку, включая случайные
+преобразования и порядок объектов. Для этого нужна память под копию выборки.
 
 Импорт: `from dl_complexity.integrations.torch import ...`.
 

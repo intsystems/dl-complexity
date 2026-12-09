@@ -164,3 +164,72 @@ def prepare_gaussian_linear_kfac(
         curvature_kind="exact_gaussian_linear_hessian",
         provenance=provenance,
     )
+
+
+@torch.enable_grad()
+def prepare_mlp_kfac(
+    model, x, y, *, prior_precision: float, provenance=None
+) -> KFACFactors:
+    """Approximate categorical GGN at a supplied MAP point, not the full Hessian.
+
+    Use a plain Sequential MLP with independent Linear layers and ReLU/Tanh.
+    For each layer return N times the product of mean activation and mean
+    preactivation curvature factors. Sum over classes exactly (one backward
+    pass per class); no labels are sampled and no parameter gradients written.
+    The prior covers all weights and biases. Intended for small full batches.
+    """
+    if not math.isfinite(prior_precision) or prior_precision <= 0:
+        raise InputError("prior_precision must be finite and positive")
+    if (
+        type(model) is not nn.Sequential
+        or not len(model)
+        or type(model[-1]) is not nn.Linear
+    ):
+        raise InputError("Expected a Sequential MLP ending in Linear logits")
+    if x.ndim != 2 or not len(x) or y.shape != (len(x),) or y.dtype != torch.long:
+        raise InputError("Expected nonempty [N,D] inputs and [N] long labels")
+    n = len(x)
+    activations, outputs, params = [], [], []
+    h = x.detach().requires_grad_()
+    for layer in model:
+        if type(layer) is nn.Linear:
+            a = h.detach()
+            if layer.bias is not None:
+                a = torch.cat((a, a.new_ones(n, 1)), dim=1)
+            activations.append(a)
+            params.extend(layer.parameters())
+            h = layer(h)
+            outputs.append(h)
+        elif type(layer) is nn.Tanh or (type(layer) is nn.ReLU and not layer.inplace):
+            h = layer(h)
+        else:
+            raise InputError("Only Linear, Tanh and non-inplace ReLU are supported")
+    if len(set(params)) != len(params):
+        raise InputError("Shared parameters need joint curvature blocks")
+    if h.shape[1] < 2 or ((y < 0) | (y >= h.shape[1])).any():
+        raise InputError("Expected at least two logits and valid class indices")
+
+    logp = h.log_softmax(dim=1)
+    probabilities = logp.detach().exp()
+    factors = [z.new_zeros(z.shape[1], z.shape[1]) for z in outputs]
+    # E_c [grad log p(c) grad log p(c)^T] is the softmax GGN pullback.
+    for c in range(h.shape[1]):
+        grads = torch.autograd.grad(
+            logp[:, c].sum(), outputs, retain_graph=c + 1 < h.shape[1]
+        )
+        for g, grad in zip(factors, grads):
+            g.addmm_(grad.mT, probabilities[:, c, None] * grad)
+    blocks = tuple(
+        KroneckerBlock(a.mT @ a / n, g / n, float(n))
+        for a, g in zip(activations, factors)
+    )
+    theta = nn.utils.parameters_to_vector(params).detach()
+    prior = torch.distributions.Normal(0.0, theta.new_tensor(prior_precision).rsqrt())
+    return KFACFactors(
+        logp.detach().gather(1, y[:, None]).sum(),
+        prior.log_prob(theta).sum(),
+        blocks,
+        prior_precision,
+        "categorical_ggn_kfac",
+        provenance,
+    )

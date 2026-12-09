@@ -19,6 +19,7 @@ from dl_complexity.coding import (
     prepare_blockwise,
     prepare_online,
     prepare_replay,
+    replay_streams,
     prepare_two_part,
 )
 from dl_complexity.errors import InputError
@@ -362,3 +363,17 @@ def test_codec_preparation_preserves_each_decoded_parameter_dtype():
     assert codec.decoded.double_weight.dtype == torch.float64
     expected = -likelihood.log_prob(model(x), y).sum()
     torch.testing.assert_close(inputs.data_nll, expected, atol=1e-14, rtol=1e-14)
+
+
+def test_replay_streams_advance_or_reset_without_future_access():
+    first = replay_streams(4, seed=7)
+    second = replay_streams(4, seed=7)
+    previous = [-1] * 4
+    for stop in range(1, 25):
+        indices = first(stop)
+        assert indices == second(stop)
+        assert all(0 <= i < stop and i in (0, j + 1) for i, j in zip(indices, previous))
+        previous = indices
+    assert max(previous) > 0
+    with pytest.raises(InputError, match="growing"):
+        first(1)

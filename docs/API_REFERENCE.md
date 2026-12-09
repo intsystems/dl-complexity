@@ -1486,6 +1486,12 @@ Notes:
 
 `**config` сохраняет метаданные вызова. Эти ключи не задают prior, sampler или обучение: численные входы передаются в `estimate(inputs=...)`.
 
+### `prepare_mlp_kfac(model, x, y, *, prior_precision, provenance=None)`
+
+Возвращает `KFACFactors` для классификации по логитам обученной `nn.Sequential`
+с Linear, Tanh и ReLU без inplace. Использует послойную KFAC-аппроксимацию GGN
+и изотропный Gaussian prior для весов и смещений.
+
 <a id="api-dl_complexity-bayesian-preparation-prepare_gaussian_linear_kfac"></a>
 
 ### `prepare_gaussian_linear_kfac`
@@ -2173,6 +2179,11 @@ Notes:
 
 ---
 
+### `replay_streams(count, *, seed=0)`
+
+Создаёт политику для `prepare_replay` с независимыми последовательными
+указателями. Для нового запуска создайте новую политику.
+
 <a id="api-dl_complexity-coding-prequential-protocol-prepare_replay"></a>
 
 ### `prepare_replay`
@@ -2208,8 +2219,8 @@ Uniform-prefix replay code; replay losses are not encoded again.
 Callback: ``update(state, new_x, new_y, replay_x, replay_y)``. Replay is drawn
 after scoring the new minibatch, from indices below its exclusive stop.
 A custom ``replay_policy(revealed_count)`` may return only such indices.
-This is exact revealed-prefix random replay, not the paper's replay-streams
-memory optimization or a claim to reproduce its empirical experiments.
+Default: random replay without replacement. Pass replay_streams(k) for
+independent sequential pointers, which may coincide.
 
 Args:
     x (Tensor): Materialized observations [n, ...].

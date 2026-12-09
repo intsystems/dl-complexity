@@ -10,6 +10,7 @@ from .prequential import (
     prepare_blockwise,
     prepare_online,
     prepare_replay,
+    replay_streams,
 )
 from .two_part import TwoPartMDL, prepare_two_part
 
@@ -27,4 +28,5 @@ __all__ = [
     "prepare_blockwise",
     "prepare_online",
     "prepare_replay",
+    "replay_streams",
 ]

@@ -15,7 +15,12 @@ Prequential coding оценивает, сколько стоило предск�
 [Bornschein, Li, Hutter, Sequential Learning of Neural Networks for Prequential MDL
 (2022), §2 и Appendix B.1](https://arxiv.org/abs/2210.07931).
 Реализованы chunk-incremental/from-scratch, online minibatch и uniform-prefix
-replay. EMA, replay streams и аугментации из работы здесь не воспроизводятся.
+replay. Для последовательного чтения передайте в `prepare_replay` новую политику
+`replay_policy=replay_streams(k, seed=7)` из `dl_complexity.coding` для каждого
+запуска. Указатели независимы и могут совпасть. При `batch_size=1` каждый
+продвигается на один объект или с вероятностью `1/t` возвращается к началу.
+В `examples/replay_streams.py` сравниваются случайный replay и один поток
+с одинаковым EMA после каждого шага обучения. Вход и журнал остаются в памяти.
 
 ## Формула и единицы
 
