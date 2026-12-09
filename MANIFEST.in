@@ -1,6 +1,11 @@
+include CHANGELOG.md CITATION.cff
 recursive-include examples *.py *.ipynb
+include examples/paper_experiments/results/compare.json
+include examples/paper_experiments/results/paired-models.pdf
 include literature/README.md
 recursive-include docs *.md *.rst *.py
+include docs/comparison.html
+recursive-include docs/_static *.css *.js *.svg
 prune docs/_build
 recursive-include tests *.py *.md
 recursive-include src *.md
