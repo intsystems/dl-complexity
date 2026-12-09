@@ -1,18 +1,14 @@
 <figure class="comparison" aria-label="Выбор между общей и двумя вероятностями">
   <figcaption>Сколько положительных ответов в каждой группе?</figcaption>
-  <div class="samples">
-    <div>Группа A <strong id="count-a">20 из 50</strong></div>
-    <div>Группа B <strong id="count-b">30 из 50</strong></div>
-  </div>
-  <div class="bars" aria-hidden="true">
-    <span><i style="width: 40%"></i></span>
-    <span><i style="width: 60%"></i></span>
+  <div>
+    <div>Группа A: <strong id="count-a">20 из 50</strong></div>
+    <div>Группа B: <strong id="count-b">30 из 50</strong></div>
   </div>
   <label for="successes" hidden>Число положительных ответов в группе B</label>
   <input id="successes" type="range" min="25" max="35" value="30" hidden>
   <div class="verdict" aria-live="polite">
-    <div>AIC <strong>Две вероятности</strong></div>
-    <div>BIC <strong>Одна вероятность</strong></div>
+    <div>AIC: <strong>Две вероятности</strong></div>
+    <div>BIC: <strong>Одна вероятность</strong></div>
   </div>
   <small>Учебный расчёт · 100 наблюдений, 50 положительных ответов</small>
 </figure>
