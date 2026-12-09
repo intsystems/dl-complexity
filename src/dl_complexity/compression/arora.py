@@ -238,7 +238,13 @@ class MatrixProjection:
             a broadcast [K, rows, cols] temporary; this is not an O(1) cached attribute.
         """
         coefficients = self.coefficient_alphabet[self.coefficient_indices]
-        return (coefficients[:, None, None] * self.helper).mean(dim=0)
+        terms = coefficients[:, None, None] * self.helper
+        result = terms.mean(dim=0)
+        if not torch.isfinite(result).all():
+            # A finite mean may still overflow the reduction's partial sums.
+            scale = coefficients.abs().max()
+            result = (terms / scale).mean(dim=0) * scale
+        return result
 
     @property
     def parameter_count(self) -> int:
@@ -364,8 +370,9 @@ def matrix_project(
 
     Notes:
         Unquantized z_k = <A,M_k>; each z_k is replaced by its nearest grid point.
-        Coefficients cost O(K*P), nearest-grid search O(K*r), with corresponding
-        broadcast temporaries. Returned helper clones cost O(K*P); all work is no_grad.
+        Accumulate in at least float32 and keep the error in the working dtype.
+        Coefficients cost O(K*P), nearest-grid search O(K*log r).
+        Returned helper clones cost O(K*P); all work is no_grad.
     """
     if (
         not isinstance(matrix, Tensor)
@@ -399,12 +406,30 @@ def matrix_project(
             "coefficient alphabet must be finite, strictly increasing and match dtype/device"
         )
     with torch.no_grad():
-        coefficients = (helper * matrix.unsqueeze(0)).sum(dim=(1, 2))
+        # Multiplication by a sign is exact. Widen before reduction and subtraction.
+        dtype = (
+            torch.float32
+            if matrix.dtype == torch.float16 or matrix.device.type == "mps"
+            else torch.float64
+        )
+        coefficients = (helper * matrix.unsqueeze(0)).sum(dim=(1, 2), dtype=dtype)
         if not torch.isfinite(coefficients).all():
             raise ValueError("Matrix-Project coefficient calculation overflowed")
-        indices = (coefficients[:, None] - alphabet[None, :]).abs().argmin(dim=1)
-        rounded = alphabet[indices]
-        rounding_error = (rounded - coefficients).abs().max()
+        grid = alphabet.to(dtype)
+        insertion = torch.searchsorted(grid, coefficients)
+        left = (insertion - 1).clamp_min(0)
+        right = insertion.clamp_max(grid.numel() - 1)
+        # Compare only adjacent candidates. Scale extreme rows before subtraction
+        # so even opposite float64 endpoints cannot overflow the comparison.
+        lo, hi = grid[left], grid[right]
+        limit = torch.finfo(dtype).max / 2
+        extreme = (lo.abs() > limit) | (hi.abs() > limit) | (coefficients.abs() > limit)
+        scale = torch.where(extreme, 0.5, 1.0)
+        center = coefficients * scale
+        indices = torch.where(center - lo * scale <= hi * scale - center, left, right)
+        rounding_error = (grid[indices] - coefficients).abs().max()
+        if not torch.isfinite(rounding_error):
+            raise ValueError("Matrix-Project rounding error overflowed")
     return MatrixProjection(
         indices, alphabet.detach().clone(), helper.detach().clone(), rounding_error
     )
@@ -526,7 +551,7 @@ class AroraMatrixProject(ModelTransform):
             ValueError: If model/helper names, state or numerical values are unsupported.
 
         Notes:
-            O(P) model copy plus sum_l O(K_l*P_l + K_l*r) projection work. The result
+            O(P) model copy plus sum_l O(K_l*P_l + K_l*log r) projection work. The result
             retains helpers and indices; it is not automatically a smaller dense model.
         """
         architecture_json = _arora_schema(model)
