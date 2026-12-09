@@ -79,7 +79,6 @@ def check_archives(dist, version):
                     "pyproject.toml",
                     "docs/comparison.html",
                     "docs/_static/comparison.js",
-                    "docs/_static/handbook.css",
                     "docs/_static/paired-nll.svg",
                     "docs/_static/thresholds.svg",
                     "examples/paper_experiments/results/compare.json",
