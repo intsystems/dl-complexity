@@ -99,6 +99,9 @@ def _architecture(model: nn.Module) -> dict:
                 "track_running_stats",
             )
         }
+        # Keep standard v1 headers byte-identical; affine=False already implies no bias.
+        if model.affine and model.bias is None:
+            options["bias"] = False
     elif kind is nn.ReLU:
         options = {"inplace": model.inplace}
     elif kind is nn.Flatten:
@@ -176,7 +179,15 @@ def _build_architecture(description: dict) -> nn.Module:
         # nor allocates a second full parameter set before loading decoded data.
         if kind in ("Linear", "Conv2d", "BatchNorm1d", "BatchNorm2d"):
             options["device"] = "meta"
-        result = constructors[kind](**options)
+        if kind in ("BatchNorm1d", "BatchNorm2d") and "bias" in options:
+            if options.pop("bias") is not False or not options["affine"]:
+                raise ValueError("invalid BatchNorm bias flag")
+            # Older PyTorch constructors lack bias=False. Remove the shift on
+            # the meta model before strict loading, never infer it from state.
+            result = constructors[kind](**options)
+            result.register_parameter("bias", None)
+        else:
+            result = constructors[kind](**options)
     else:
         raise ValueError(f"unknown architecture tag: {kind}")
     result.training = bool(description["training"])
