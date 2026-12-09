@@ -46,6 +46,3 @@ html_context = {
     "github_version": "master",
     "conf_py_path": "/docs/",
 }
-
-html_static_path = ["_static"]
-html_js_files = [("comparison.js", {"defer": "defer"})]
