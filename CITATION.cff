@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use DL Complexity in research, please cite this software."
+title: "DL Complexity"
+type: software
+authors:
+  - family-names: Alyabushev
+  - family-names: Dementiev
+  - family-names: Kurdyukov
+  - family-names: Chirkov
+version: 0.1.0
+license: MIT
+repository-code: https://github.com/intsystems/dl-complexity
