@@ -76,27 +76,19 @@ Workflow `.github/workflows/docs.yml` проверяет сборку, испо�
 
 ## Публикация сайта через GitHub Pages
 
-Workflow подготовлен для **ручной публикации из `master`**. Push и pull request
-проверяют документацию; обновление публичного сайта запускается отдельно.
-Готовый HTML из `docs/_build/` добавлять в Git не нужно.
+После каждого push в `master`, в том числе после слияния pull request,
+GitHub Actions автоматически публикует [документацию](https://intsystems.github.io/dl-complexity/).
+В pull request сайт только собирается и проверяется. Если проверки завершатся
+с ошибкой, опубликованная версия не изменится. HTML из `docs/_build/` добавлять в Git не нужно.
 
-1. Закоммитьте исходники документации и изменения
-   `.github/workflows/docs.yml`, отправьте свою ветку в GitHub и влейте pull request
-   в `master`. Новые файлы, например `docs/library_guide.md`, тоже должны войти в коммит.
-2. В репозитории откройте **Settings → Pages → Build and deployment → Source**
-   и выберите **GitHub Actions**. Если нет доступа к Settings, этот шаг выполняет
-   администратор репозитория.
-3. Откройте **Actions → Documentation and prequential checks → Run workflow**,
-   выберите **master** и запустите workflow.
-4. Дождитесь успешного завершения `docs` и `deploy`. Ссылка на опубликованный сайт
-   появится в окружении `github-pages` и в Settings → Pages. Если окружение требует
-   подтверждения deployment, его должен выполнить назначенный reviewer.
+Для первоначальной настройки в **Settings → Pages → Build and deployment → Source**
+выберите **GitHub Actions**. Если окружение `github-pages` требует одобрения,
+публикация дождётся подтверждения назначенного reviewer.
 
-Стандартный адрес для этого репозитория:
-`https://intsystems.github.io/dl-complexity/`. Он станет доступен после первого
-успешного deployment. Последующие изменения публикуются тем же ручным запуском.
-Кнопка Run workflow доступна после появления workflow в основной ветке;
-для запуска нужны права записи в репозиторий.
+Статус сборки и публикации можно проверить в **Actions → Documentation and prequential checks**:
+сначала выполняется задание `docs`, затем `deploy`. Чтобы повторно опубликовать сайт
+без нового коммита, нажмите **Run workflow** и выберите ветку `master`.
+Для ручного запуска нужны права записи в репозиторий.
 
 Без публикации сайт можно скачать как ZIP-артефакт
 `dl-complexity-documentation` из успешного workflow, распаковать и открыть
