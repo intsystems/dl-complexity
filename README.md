@@ -177,8 +177,18 @@ The Arora implementation includes Matrix-Project (Algorithm 1) and the condition
 
 The main presentation covers the library architecture and the BIC proof of concept in six English-language slides. See the [PDF](https://github.com/intsystems/dl-complexity/blob/master/presentation/proof-of-concept/main.pdf), the [LaTeX source](https://github.com/intsystems/dl-complexity/blob/master/presentation/proof-of-concept/main.tex), and the [build instructions](https://github.com/intsystems/dl-complexity/blob/master/presentation/README.md). The Tech Meeting 1 slides are available in the [archive](https://github.com/intsystems/dl-complexity/blob/master/presentation/archive/tech-meeting-1/dl_complexity_presentation.pdf).
 
-## Citation and license
+## Citation
 
-If you use DL Complexity in research, cite the software using [CITATION.cff](https://github.com/intsystems/dl-complexity/blob/master/CITATION.cff). The package is distributed under the [MIT license](https://github.com/intsystems/dl-complexity/blob/master/LICENSE).
+If you use DL Complexity in your research,
+please cite our software and technical report.
+
+- Technical report: https://doi.org/10.5281/zenodo.25163708
+- Software: https://doi.org/10.5281/zenodo.25164803
+
+Citation metadata is also available in [CITATION.cff](https://github.com/intsystems/dl-complexity/blob/master/CITATION.cff).
+
+## License
+
+The package is distributed under the [MIT license](https://github.com/intsystems/dl-complexity/blob/master/LICENSE).
 
 See the [changelog](https://github.com/intsystems/dl-complexity/blob/master/CHANGELOG.md) for user-visible changes and the [release checklist](https://github.com/intsystems/dl-complexity/blob/master/docs/releasing.md) for publisher instructions.
