@@ -8,12 +8,9 @@
 | J. Bornschein, Y. Li, M. Hutter, [Sequential Learning of Neural Networks for Prequential MDL](https://arxiv.org/abs/2210.07931) | Blockwise and online coding, replay, and calibration. |
 | S. Arora et al., [Stronger Generalization Bounds for Deep Nets via a Compression Approach](https://proceedings.mlr.press/v80/arora18b.html) | Network compression and the resulting generalization bound. |
 
-## Дополнительные методические темы
+## Reading the results
 
-- AIC, BIC и HQIC: определения, соглашения о знаке log-likelihood и подсчёт эффективного
-  числа параметров должны быть зафиксированы до реализации.
-- WAIC: нужны posterior samples и pointwise log-likelihood; это не просто функция от
-  одной обученной сети.
-- WBIC: требует ожидания log-likelihood при tempered posterior, обычно с
-  `beta = 1 / log(n)`.
-- Длины следует хранить в одной базовой единице; перевод: `bits = nats / ln(2)`.
+- AIC, BIC and HQIC use the fitted log-likelihood and a parameter count. Their scores are not lengths in bits.
+- WAIC uses per-observation log-likelihoods from posterior draws. A single fitted network does not capture posterior uncertainty.
+- WBIC averages the negative log-likelihood under a tempered posterior with `beta = 1 / ln(n)`.
+- For code lengths, convert nats to bits with `bits = nats / ln(2)`.

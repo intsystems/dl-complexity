@@ -51,6 +51,6 @@ python -m jupyterlab examples/
 есть отдельные инструкции, скрипты, сохранённые результаты и рисунки.
 Они воспроизводят эксперименты на синтетических данных, а не значения из ноутбуков 01–04.
 
-Для разбора формулы BIC есть [короткая презентация](../presentation/README.md).
+[Расчёт BIC на примере нормальной модели (PDF)](https://github.com/intsystems/dl-complexity/blob/master/presentation/proof-of-concept/main.pdf).
 [Численные примеры к теоретической статье](../theory/README.md) воспроизводятся
 скриптом `theory/reproduce.py` со своими зависимостями.
