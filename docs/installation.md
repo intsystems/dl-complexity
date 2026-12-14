@@ -66,7 +66,7 @@ python examples/prequential_demo.py
 python -m pytest -q
 ```
 
-Тесты только ветки последовательных кодов и её интеграционного примера:
+Чтобы проверить только последовательное кодирование и пример с MLP, выполните:
 
 ```bash
 python -m pytest tests/test_coding.py tests/test_prequential_demo.py -q
@@ -90,7 +90,7 @@ python -m sphinx -b doctest -W docs docs/_build/doctest
 `-W` делает предупреждения сборки ошибками. Промежуточные файлы игнорируются Git.
 
 Workflow `.github/workflows/docs.yml` проверяет сборку, исполняемые примеры
-документации, запуск обзорного `examples/demo.ipynb` и тесты prequential-ветки,
+документации, запуск обзорного `examples/demo.ipynb` и тесты последовательного кодирования,
 затем сохраняет HTML как артефакт CI.
 
 ## Публикация сайта через GitHub Pages

@@ -1,8 +1,6 @@
 # DL Complexity
 
-A PyTorch library and experimental toolkit for comparing measures of deep learning model complexity.
-
-Compare fitted models using information criteria, Bayesian approximations, description lengths, and compression-based bounds. Each result records its units and assumptions; the numbers are not interchangeable. This is an experimental research toolkit, not a universal measure of neural network complexity.
+DL Complexity is an experimental PyTorch library for comparing fitted models. It computes information criteria, Bayesian estimates, description lengths and compression-based risk bounds. Each result includes the assumptions and units you need to interpret it.
 
 ## Installation
 
@@ -37,34 +35,64 @@ result = BIC().estimate(context, data=data)
 print(f"{result.primary.value.item():.4f} {result.primary.unit}")  # 18.7378 native_ic
 ```
 
+## Choosing a method
+
+The BIC result above is a criterion score (`native_ic`), not a length in bits. To compare two models, use the same criterion on the same observations with compatible likelihoods.
+
+| What do you want to measure? | Method | What you need |
+| --- | --- | --- |
+| Fit with a penalty for model size | AIC, BIC, HQIC | Fitted log-likelihood, parameter count and sample size |
+| Predictive fit with a correction for complexity | `WAIC` (WAIC2) | Per-observation log-likelihoods from posterior draws |
+| Approximate negative log evidence | WBIC or KFAC-Laplace | Log-likelihoods from a tempered posterior for WBIC, or a MAP fit, prior and curvature for Laplace |
+| Variational free energy | `VariationalCode` | Expected negative log-likelihood and KL divergence to the prior |
+| Cost of describing a model and the data | `TwoPartMDL` | Encoded model size and negative log-likelihood under the decoded model |
+| Cost of predicting labels during training | Blockwise, online or replay prequential coding | A log of prediction costs recorded before training on each block |
+| Risk bound for a compressed classifier | `AroraCompressionBound` | A finite model family and a compression certificate over the full sample |
+
+Use `method.check(context, data=data)` to check inputs before estimation. If you already have the required statistics, pass them to `method.estimate(inputs=prepared)`. `ComplexitySuite` runs several estimators and reports missing inputs separately.
+
+### Preparing inputs
+
+Training, sampling and compression are separate from estimation.
+
+- For WAIC and WBIC, `prepare_posterior_log_likelihood` and `prepare_tempered_likelihood` support MALA, ULA and SGLD. WAIC2 uses the sample variance (`ddof=1`).
+- For Laplace evidence, use exact curvature for a single Gaussian linear layer, prepare KFAC blocks for supported classification MLPs, or supply your own factors.
+- For prequential codes, record predictions during training. A final checkpoint alone cannot recover the history.
+- For compression, the library supports pruning, low-rank approximation and quantization. The Arora implementation covers Matrix-Project (Algorithm 1) and the conditional bound in Theorem 2.1, not the full noise-stability construction.
+
+See the [method guide](https://github.com/intsystems/dl-complexity/blob/master/docs/methods.md) for formulas and limitations, and the [experiment guide](https://github.com/intsystems/dl-complexity/blob/master/docs/experiments.md) for comparing rankings against held-out loss.
+
 ## Documentation and examples
 
 The [online handbook](https://intsystems.github.io/dl-complexity/) covers installation, method selection, demonstrations, and the generated API reference. The [library guide](https://github.com/intsystems/dl-complexity/blob/master/docs/library_guide.md) explains the workflow and shows how to call the main functions.
 
 ### Demos
 
-The [examples directory](examples/README.md) brings together five notebooks with saved outputs, six Python examples, and the experiments behind the paper and blog post. The notebooks are in Russian and run on CPU.
+The [examples directory](https://github.com/intsystems/dl-complexity/blob/master/examples/README.md) brings together five notebooks with saved outputs, six Python examples, and the experiments behind the paper and blog post. The notebooks are in Russian and run on CPU.
 
 | Start here if you want to… | Notebook | Data |
 | --- | --- | --- |
-| Check the API against analytical results | [Overview and numerical checks](examples/demo.ipynb) | Synthetic |
-| Compare AIC, BIC, HQIC and two-part MDL with held-out loss | [01 · Model selection](examples/01_model_selection.ipynb) | Fashion-MNIST |
-| Fit a CNN within a file size and accuracy budget | [02 · Model compression](examples/02_model_compression.ipynb) | Fashion-MNIST |
-| Compare online, replay and blockwise learning costs | [03 · Learning efficiency](examples/03_learning_efficiency.ipynb) | MNIST |
-| Study the effect of the prior and diagnose WAIC/WBIC sampling | [04 · Bayesian complexity](examples/04_bayesian_complexity.ipynb) | Digits |
+| Check the API against analytical results | [Overview and numerical checks](https://github.com/intsystems/dl-complexity/blob/master/examples/demo.ipynb) | Synthetic |
+| Compare AIC, BIC, HQIC and two-part MDL with held-out loss | [01 · Model selection](https://github.com/intsystems/dl-complexity/blob/master/examples/01_model_selection.ipynb) | Fashion-MNIST |
+| Fit a CNN within a file size and accuracy budget | [02 · Model compression](https://github.com/intsystems/dl-complexity/blob/master/examples/02_model_compression.ipynb) | Fashion-MNIST |
+| Compare online, replay and blockwise learning costs | [03 · Learning efficiency](https://github.com/intsystems/dl-complexity/blob/master/examples/03_learning_efficiency.ipynb) | MNIST |
+| Study the effect of the prior and diagnose WAIC/WBIC sampling | [04 · Bayesian complexity](https://github.com/intsystems/dl-complexity/blob/master/examples/04_bayesian_complexity.ipynb) | Digits |
 
-From the repository root:
+To run the notebooks, clone the [repository](https://github.com/intsystems/dl-complexity) and run these commands from its root:
 
 ```bash
 python -m pip install -e ".[demo]"
 python -m jupyterlab examples/
 ```
 
-Open any notebook. The overview and 04 need no data downloads. Notebooks 01–03 download datasets on first use. Notebooks 01–04 default to `quick`; choose `full` for five training runs. See the [demo guide](docs/demo.md) for details.
+Open any notebook. The overview and 04 need no data downloads. Notebooks 01–03 download datasets on first use. Notebooks 01–04 default to `quick`; choose `full` for five training runs. See the [demo guide](https://github.com/intsystems/dl-complexity/blob/master/docs/demo.md) for details.
 
 ### Guides
 
-The [prequential coding guide](https://github.com/intsystems/dl-complexity/blob/master/docs/prequential.md) covers blockwise, online, and replay coding, along with calibration. The [user documentation](https://github.com/intsystems/dl-complexity/blob/master/docs/README.md) provides a quick start and guidance on choosing an estimator. The [code walkthrough](https://github.com/intsystems/dl-complexity/blob/master/docs/CODE_WALKTHROUGH.md) covers calls, formulas, and limitations. See the [API reference](https://github.com/intsystems/dl-complexity/blob/master/docs/API_REFERENCE.md) for public signatures and the [source map](https://github.com/intsystems/dl-complexity/blob/master/src/dl_complexity/README.md) for module boundaries and core interfaces.
+- [Architecture](https://github.com/intsystems/dl-complexity/blob/master/docs/architecture.md) explains the data flow. The [worked BIC example (PDF)](https://github.com/intsystems/dl-complexity/blob/master/presentation/proof-of-concept/main.pdf) follows the quickstart calculation through the estimator API.
+- [Prequential coding](https://github.com/intsystems/dl-complexity/blob/master/docs/prequential.md) covers blockwise, online and replay protocols, with and without calibration.
+- [Usage guide](https://github.com/intsystems/dl-complexity/blob/master/docs/README.md) and [code walkthrough](https://github.com/intsystems/dl-complexity/blob/master/docs/CODE_WALKTHROUGH.md) explain how to prepare inputs and interpret results.
+- [API reference](https://github.com/intsystems/dl-complexity/blob/master/docs/API_REFERENCE.md) lists public signatures. The [source map](https://github.com/intsystems/dl-complexity/blob/master/src/dl_complexity/README.md) describes the modules and core interfaces.
 
 ### Development setup
 
@@ -77,61 +105,6 @@ python -m sphinx -b html -W --keep-going docs docs/_build/html
 ```
 
 Open `docs/_build/html/index.html` for the generated site, including navigation, search, and the API reference. The [installation guide](https://github.com/intsystems/dl-complexity/blob/master/docs/installation.md) covers PowerShell, Linux, macOS, and the checks run in CI.
-
-## Research goals
-
-Parameter count gives little insight into why highly overparameterized networks generalize. This project studies complexity through the cost of describing a model and its data and through approximations to Bayesian evidence. It implements theoretically motivated estimators through a common interface and tests how well they predict generalization.
-
-The central question is **how the values and rankings of complexity estimates relate to test negative log-likelihood (NLL), the generalization gap, and model stability as sample size, architecture, and regularization change.**
-
-Code lengths are reported in nats or bits, including a per-observation value where applicable. Each estimator records its assumptions, components, computation time, and configuration. AIC and BIC have their own assumptions and scales, which the project reports alongside the results.
-
-## Methods and ownership
-
-| Area | Methods | Owner |
-| --- | --- | --- |
-| Classical criteria and basic MDL | AIC, BIC, HQIC, WAIC, WBIC, and two-part MDL | Alyabushev |
-| Bayesian codes | Variational coding, KFAC-Laplace approximation to evidence, and the connection to MDL | Dementiev |
-| Sequential codes | Blockwise and online prequential coding, replay, and calibration | Kurdyukov |
-| Compression-based estimates | Pruning, low-rank approximation, quantization, and a compression-based generalization bound | Chirkov |
-
-Each owner documents the formula and assumptions, implements the method through the shared interface, and provides a minimal reproducible example and unit tests. Methods that are harder to implement are first evaluated on small MLPs or CNNs, with scaling work following the proof of concept.
-
-## Architecture and benchmark plan
-
-```mermaid
-flowchart LR
-    A[Model + data + training artifacts] --> B[Estimator API]
-    B --> C[Classical / MDL]
-    B --> D[Bayesian]
-    B --> E[Prequential]
-    B --> F[Compression]
-    C & D & E & F --> G[ComplexityResult: value, unit, components, metadata]
-    G --> H[Benchmark runner]
-    H --> I[Tables, plots and report]
-```
-
-The project uses Python 3.11 or later, PyTorch, pytest, and Sphinx with MyST and the Read the Docs theme. NumPy, SciPy, pandas, scikit-learn, and coverage measurement are part of the planned experimental toolkit. Curvature estimation can use a KFAC or Laplace backend while the public API stays independent of the backend.
-
-The benchmark plan specifies the random seed, data split, and training budget. It compares MLPs and CNNs of different widths, depths, and regularization strengths on synthetic data, followed by MNIST and Fashion-MNIST. Planned outputs include the complexity score, test NLL, generalization gap, runtime, memory use, and rank correlation with generalization performance.
-
-## Team responsibilities
-
-| Contributor | Responsibilities and deliverables |
-| --- | --- |
-| **Alyabushev** | Joint planning, benchmark protocol and proof of concept, AIC/BIC/HQIC, WAIC/WBIC, two-part MDL, and the final comparison tables. |
-| **Dementiev** | Joint planning, variational coding, KFAC-Laplace evidence, package integration and API consistency, test infrastructure, and a coverage target above 90%. |
-| **Kurdyukov** | Joint planning, blockwise and online/replay prequential coding, public API documentation, worked examples, and a reproducible final demo. |
-| **Chirkov** | Joint planning, compression-based estimates and bounds, a blog post interpreting the results, and a 3–5-page technical report covering the abstract, introduction, methods, and experiments. |
-
-Each contributor reviews at least one other contributor's branch. The proposed review cycle is Alyabushev → Dementiev → Kurdyukov → Chirkov → Alyabushev.
-
-## Milestones
-
-1. **Tech meeting 1.** Agree on formulas, units, the API, datasets, and the experimental plan.
-2. **Tech meeting 2.** Present an end-to-end proof of concept using the shared interface, along with draft documentation, the blog post, and the technical report.
-3. **Checkpoint.** Integrate the methods into an installable package and review the contributions.
-4. **Tech meeting 3.** Run the shared benchmarks, reach the coverage target of over 90%, and present the demo and conclusions.
 
 ## References
 
@@ -159,31 +132,20 @@ The [test guide](https://github.com/intsystems/dl-complexity/blob/master/tests/R
 
 - `src/dl_complexity/` contains the core API, criteria, Bayesian estimators, coding, compression, bounds, diagnostics, and PyTorch integrations.
 - [`tests/`](https://github.com/intsystems/dl-complexity/blob/master/tests/README.md) contains numerical references, derivations, and checks of the public API.
-- [`examples/`](examples/README.md) contains the notebooks, standalone scripts and reproduction instructions.
+- [`examples/`](https://github.com/intsystems/dl-complexity/blob/master/examples/README.md) contains the notebooks, standalone scripts and reproduction instructions.
 - [Paper experiments](https://github.com/intsystems/dl-complexity/blob/master/examples/paper_experiments/README.md) and [blog experiments](https://github.com/intsystems/dl-complexity/blob/master/examples/blog_experiments/README.md) provide scripts, results, and figures for [the technical report](https://github.com/intsystems/dl-complexity/blob/master/Paper_DL.pdf) and [the blog post](https://github.com/intsystems/dl-complexity/blob/master/Blog_DL.pdf).
 - `docs/` contains the Sphinx site, guides, and API documentation generated from docstrings.
 - `.github/workflows/docs.yml` builds the documentation and runs prequential coding checks.
 - `pyproject.toml` configures the package layout and tests.
 - `literature/` indexes the original research papers.
-- `presentation/` contains the architecture and BIC proof-of-concept slides, along with earlier slides in the archive.
-
-The package is imported as `dl_complexity`. Call an estimator with `method.estimate(context, data=data)` or pass prepared inputs with `method.estimate(inputs=prepared)`. `ComplexitySuite` runs several methods and reports any missing inputs. Each result keeps its kind, units, and components, including the distinction between native criterion scores, description lengths, and risk bounds. Model training and preparation of posterior draws, curvature, and prefix predictions are explicit steps.
-
-The library supports WAIC2 (`ddof=1`), WBIC from supplied tempered log-likelihoods, negative ELBO for a given variational distribution and prior, and KFAC with explicit factors. The library includes exact preparation for a single Gaussian linear layer and KFAC block preparation for supported classification MLPs. The prequential implementations cover blockwise CI and FS, online coding, and uniform-prefix replay. Weight-only compression uses the binary codec.
-
-The Arora implementation includes Matrix-Project (Algorithm 1) and the conditional bound from Theorem 2.1 with a certificate over the full sample. WAIC and WBIC use sampled weights, with `prepare_posterior_log_likelihood` and `prepare_tempered_likelihood` supporting PyTorch sampling via MALA, ULA, or SGLD.
-
-## Presentations
-
-The main presentation covers the library architecture and the BIC proof of concept in six English-language slides. See the [PDF](https://github.com/intsystems/dl-complexity/blob/master/presentation/proof-of-concept/main.pdf), the [LaTeX source](https://github.com/intsystems/dl-complexity/blob/master/presentation/proof-of-concept/main.tex), and the [build instructions](https://github.com/intsystems/dl-complexity/blob/master/presentation/README.md). The Tech Meeting 1 slides are available in the [archive](https://github.com/intsystems/dl-complexity/blob/master/presentation/archive/tech-meeting-1/dl_complexity_presentation.pdf).
 
 ## Citation
 
 If you use DL Complexity in your research,
 please cite our software and technical report.
 
-- Technical report: https://doi.org/10.5281/zenodo.25163708
-- Software: https://doi.org/10.5281/zenodo.25164803
+- Technical report: [10.5281/zenodo.25163708](https://doi.org/10.5281/zenodo.25163708)
+- Software: [10.5281/zenodo.25164803](https://doi.org/10.5281/zenodo.25164803)
 
 Citation metadata is also available in [CITATION.cff](https://github.com/intsystems/dl-complexity/blob/master/CITATION.cff).
 
